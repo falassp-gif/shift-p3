@@ -508,6 +508,19 @@ th.dh .agn{max-width:100%}
 .cp-wk button.on{background:var(--navy-900);border-color:var(--navy-900);color:#fff} .cp-wk button:disabled{opacity:.45}
 .sheet .mini-seg{margin-bottom:4px}
 .mwk-h .wkb{padding:6px 10px;font-size:12.5px;margin-left:4px}
+/* ---- v1.0 ---- */
+.mwk-h .atur2{padding:6px 10px;font-size:12.5px;margin-left:6px}
+.wks .cpw{padding:6px 8px}
+.ava.ph{padding:0;overflow:hidden;background:#dfe5f3} .ava.ph img{width:100%;height:100%;object-fit:cover;display:block;border-radius:inherit}
+.ph-acts{display:flex;gap:8px;justify-content:center;margin:8px 0 4px;flex-wrap:wrap} .ph-acts label{cursor:pointer}
+.ph-top{display:flex;align-items:center;gap:12px;margin-bottom:6px} .ph-top .ava{width:56px;height:56px;border-radius:18px;display:grid;place-items:center;font-weight:800;background:var(--blue-soft);color:var(--blue)} .ph-top .ph-acts{justify-content:flex-start;margin:0}
+.rem-cus{display:flex;gap:10px;align-items:flex-end;margin:-4px 0 6px} .rem-cus .fld{flex:1;margin:0} .rc-t{font-size:12.5px;color:var(--ink-2);padding-bottom:12px}
+.mh-rp{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;background:rgba(255,255,255,.12);border-radius:16px;padding:10px 12px}
+.mh-rp small{display:block;font-size:11.5px;color:rgba(255,255,255,.75)} .mh-rp b{font-size:22px} .mh-rp small.warn{color:#ffd29a}
+.mh-rp .btn{background:#fff;color:var(--navy-900);flex:none}
+.mr .val small.rp{color:#18915a;font-weight:700}
+.rp-tarif{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.tr-row{display:flex;align-items:center;gap:6px;margin:4px 0;font-size:12.5px;color:var(--ink-2)} .tr-row .ctl{width:64px;padding:8px} .tr-row .lnk{margin:0 0 0 auto}
 
 </style>
 </head>
@@ -602,6 +615,18 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
   // Sabtu jam normal 5 jam + lembur 3 jam sesuai shift: leader mode Normal, Admin, Foreman gudang (bukan AM, bukan operator, bukan grup)
   const sat3 = m => !!m && !isOp(m) && m.tim !== "AM" && !/operator/i.test(m.jabatan || "") && !isGrup(m);
   const OT3 = ["12.30–15.30", "17.30–20.30", "22.30–01.30"];
+  // ---------- foto akun ----------
+  const avaIn = m => m && m.foto ? `<img src="${m.foto}" alt="">` : esc(initials(m ? m.surname : "?"));
+  function resizePhoto(file) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => { const im = new Image(); im.onload = () => {
+    const S = 160, c = document.createElement("canvas"); c.width = S; c.height = S; const k = Math.max(S / im.width, S / im.height), w = im.width * k, h = im.height * k;
+    const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, S, S); g.drawImage(im, (S - w) / 2, (S - h) / 2, w, h);
+    let q = 0.82, out = c.toDataURL("image/jpeg", q); while (out.length > 42000 && q > 0.4) { q -= 0.1; out = c.toDataURL("image/jpeg", q); } res(out); }; im.onerror = () => rej(new Error("File bukan gambar.")); im.src = r.result; }; r.onerror = rej; r.readAsDataURL(file); }); }
+  const photoBlock = m => lvl() >= 2 && !st.guest ? `<div class="ph-acts"><label class="btn sm ghost">${ic("upload", 16)}${m.foto ? "Ganti foto" : "Tambah foto"}<input type="file" accept="image/*" data-phu="${m.username}" hidden></label>${m.foto ? `<button class="btn sm ghost" data-phd="${m.username}">Hapus foto</button>` : ""}</div>` : "";
+  const applyPhoto = (u, d) => { [st.byU[u], st.user && st.user.username === u ? st.user : null, ...(typeof fullMembers !== "undefined" && fullMembers ? fullMembers.filter(x => x.username === u) : [])].forEach(x => { if (x) x.foto = d; }); };
+  function bindPhoto(root, after) {
+    root.querySelectorAll("[data-phu]").forEach(i => i.onchange = async () => { const f = i.files[0]; if (!f) return; try { const d = await resizePhoto(f); await api("setPhoto", { username: i.dataset.phu, foto: d }); applyPhoto(i.dataset.phu, d); toast("Foto tersimpan."); after && after(); } catch (e) { toast(e.message); } });
+    root.querySelectorAll("[data-phd]").forEach(b => b.onclick = async () => { try { await api("setPhoto", { username: b.dataset.phd, foto: "" }); applyPhoto(b.dataset.phd, ""); toast("Foto dihapus."); after && after(); } catch (e) { toast(e.message); } });
+  }
   // ---------- kalender Indonesia: libur nasional (L) & cuti bersama (C) — SKB 3 Menteri 2026 & 2027 ----------
   const LIBUR = {
     "2026-01-01": "L|Tahun Baru 2026 Masehi", "2026-01-16": "L|Isra Mikraj Nabi Muhammad SAW", "2026-02-16": "C|Cuti bersama Tahun Baru Imlek", "2026-02-17": "L|Tahun Baru Imlek 2577 Kongzili",
@@ -677,6 +702,14 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
     if (a.st === "P") return { v: 1, f: PAY.ls };
     return { v: a.s, f: null };
   }
+  // versi untuk berkas yang diserahkan ke payroll: off permintaan = off biasa, cuti/ijin = posisi shift-nya
+  function payCodeX(ds, a, m) {
+    if (a && a.st === "O") return { v: "●", f: null };
+    if (a && a.st === "C") return payCode(ds, { s: Math.min(a.s, dow(parse(ds)) === 5 ? 4 : 3), st: "N" }, m);
+    return payCode(ds, a, m);
+  }
+  const payKey = c => c.v === "●" ? "off" : c.v === "" ? "" : c.f === PAY.ls ? "ls" + c.v : c.f === PAY.ot ? "ot" : c.f === PAY.sat ? "sat" + c.v : c.f === PAY.s4 ? "s4" : "n" + c.v;
+  function payUsed(y, mo) { const u = new Set(), n = new Date(y, mo + 1, 0).getDate(); payGroups().filter(g => !g.extra).forEach(g => g.list.forEach(m => { for (let i = 1; i <= n; i++) { const ds = iso(new Date(y, mo, i)); u.add(payKey(payCodeX(ds, A(ds, m.username), m))); } })); return u; }
   const statusText = (a, ds, m) => !a ? "Belum dijadwalkan" : a.st === "O" ? (a.rq ? "Off (permintaan member)" : "Off") : a.st === "C" ? "Cuti / ijin" : a.s === 4 ? "Shift 4 normal (Sabtu)"
     : a.st === "S" ? (m && sat3(m) ? `Shift ${a.s} · Sabtu 5 jam + lembur 3 jam` : m && isGrup(m) ? `Shift ${a.s} · Sabtu giliran grup` : `Shift ${a.s} · Overtime Sabtu 8 jam`)
     : (a.st === "L" || a.st === "P") && dow(parse(ds)) !== 5 ? (a.s === 3 ? `Shift 2 long · lembur 3 jam` : a.s === 1 ? `Shift 1 + lembur ${fmtJam(otMinutes(ds, a))}` : `Shift ${a.s} + long shift`)
@@ -707,7 +740,7 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
   window.addEventListener("appinstalled", () => { installEvt = null; toast("Aplikasi Shift P3 terpasang di HP."); });
   const isStandalone = () => window.matchMedia && window.matchMedia("(display-mode: standalone)").matches || navigator.standalone;
   async function doInstall() { if (!installEvt) return installHelp(); installEvt.prompt(); try { await installEvt.userChoice; } catch (e) { } installEvt = null; }
-  const APP_VERSION = "0.9";
+  const APP_VERSION = "1.0";
   // versi baru (aplikasi terinstal): tampilkan ajakan memperbarui
   function showUpdateBar(apply) {
     if (document.getElementById("updBar")) return;
@@ -951,16 +984,21 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
   const BG_LABEL = "id.indospring.shiftp3.bg", REM_BASE = 7000000;
   const APK_URL = window.APK_URL || "https://github.com/falassp-gif/shift-p3-android/releases/latest/download/Shift-P3.apk";
   const REM_OPTS = [[15, "15 menit"], [30, "30 menit"], [45, "45 menit"], [60, "1 jam"], [90, "1,5 jam"], [120, "2 jam"], [180, "3 jam"], [720, "12 jam"]];
-  function remCfg() { let o = {}; try { o = JSON.parse(LS.get("ms3.rem") || "{}"); } catch (e) { } return Object.assign({ on: false, min: 60, alert: true }, o); }
-  function setRemCfg(o) { LS.set("ms3.rem", JSON.stringify(o)); syncDevice(); }
+  // pengaturan pengingat disimpan per akun (tiap orang menyalakan / mematikan sendiri)
+  const remKey = () => "ms3.rem." + (st.user ? st.user.username : "-");
+  function remCfg() { let o = {}; try { o = JSON.parse(LS.get(remKey()) || LS.get("ms3.rem") || "{}"); } catch (e) { } return Object.assign({ on: false, min: 60, alert: true, fixOn: false, fixTime: "05.00", fixDay: "same" }, o); }
+  function setRemCfg(o) { LS.set(remKey(), JSON.stringify(o)); syncDevice(); }
+  const minLabel = n => { const h = Math.floor(n / 60), m = n % 60; return (h ? h + " jam" : "") + (h && m ? " " : "") + (m ? m + " menit" : "") || "0 menit"; };
   // shift-shift saya yang akan datang (maks 14 hari) → waktu pengingat
   function upcomingReminders() {
     const c = remCfg(), me = st.user && meU(), m = me && st.byU[me], out = []; if (!c.on || !me) return out;
     for (let i = -1; i <= 14; i++) { const ds = iso(addDays(new Date(), i)), a = A(ds, me), t = startAt(ds, a, m); if (!t) continue;
       const at = t.getTime() - c.min * 60000; if (at <= Date.now() + 5000) continue;
       const hm = String(t.getHours()).padStart(2, "0") + "." + String(t.getMinutes()).padStart(2, "0");
-      out.push({ id: REM_BASE + Number(ds.replace(/-/g, "")) % 1000000, at, title: `Pengingat shift — ${(REM_OPTS.find(x => x[0] === c.min) || [0, c.min + " menit"])[1]} lagi`, body: `${statusText(a, ds, m)} · mulai ${hm} WIB (${fmtShort(ds)})${LIBUR[ds] ? " · " + holOf(ds).n : ""}` }); }
-    return out;
+      out.push({ id: REM_BASE + Number(ds.replace(/-/g, "")) % 1000000, at, title: `Pengingat shift — ${minLabel(c.min)} lagi`, body: `${statusText(a, ds, m)} · mulai ${hm} WIB (${fmtShort(ds)})${LIBUR[ds] ? " · " + holOf(ds).n : ""}` });
+      if (c.fixOn && /^\d{2}\.\d{2}$/.test(c.fixTime)) { const f = parse(c.fixDay === "prev" ? iso(addDays(parse(ds), -1)) : ds); f.setHours(+c.fixTime.slice(0, 2), +c.fixTime.slice(3, 5), 0, 0);
+        if (f.getTime() > Date.now() + 5000 && f < t) out.push({ id: REM_BASE + 500000 + Number(ds.replace(/-/g, "")) % 400000, at: f.getTime(), title: `Pengingat: ${c.fixDay === "prev" ? "besok" : "hari ini"} masuk ${hm}`, body: `${statusText(a, ds, m)} · ${fmtShort(ds)}` }); } }
+    out.sort((x, y) => x.at - y.at); return out;
   }
   let remTimer = null;
   async function syncDevice() {
@@ -1012,16 +1050,22 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
     if (IS_NATIVE && LNP && LNP.checkExactNotificationSetting) { try { exact = (await LNP.checkExactNotificationSetting()).exact_alarm; } catch (e) { } }
     const isAndroidWeb = !IS_NATIVE && /Android/i.test(navigator.userAgent), isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
     const next = upcomingReminders()[0];
+    const custom = !REM_OPTS.some(x => x[0] === c.min);
     const s = sheet(`<h3>Pengingat &amp; notifikasi</h3><p class="sub">${IS_NATIVE ? "Aplikasi Android: pengingat dan peringatan muncul di layar notifikasi HP walau aplikasi ditutup." : "Versi web: pengingat & notifikasi muncul selama aplikasi terbuka. " + (isIOS ? "Di iPhone, pakai <b>Tambahkan ke kalender</b> supaya alarm tetap berbunyi." : "Untuk notifikasi saat aplikasi ditutup, pasang aplikasi Android (APK).")}</p>
       <label class="sw-row"><span><b>Pengingat shift</b><small>Diingatkan sebelum jam masuk shift berikutnya</small></span><input type="checkbox" id="rOn" ${c.on ? "checked" : ""}></label>
-      <label class="fld"><span>Ingatkan sebelum masuk</span><select class="ctl" id="rMin" ${c.on ? "" : "disabled"}>${REM_OPTS.map(([v, l]) => `<option value="${v}" ${v === c.min ? "selected" : ""}>${l} sebelumnya</option>`).join("")}</select></label>
+      <label class="fld"><span>Ingatkan sebelum masuk</span><select class="ctl" id="rMin" ${c.on ? "" : "disabled"}>${REM_OPTS.map(([v, l]) => `<option value="${v}" ${v === c.min ? "selected" : ""}>${l} sebelumnya</option>`).join("")}<option value="x" ${custom ? "selected" : ""}>Atur sendiri…${custom ? " (" + minLabel(c.min) + ")" : ""}</option></select></label>
+      ${c.on && custom ? `<div class="rem-cus"><label class="fld"><span>Jam</span><input class="ctl" type="number" id="rH" min="0" max="23" value="${Math.floor(c.min / 60)}"></label><label class="fld"><span>Menit</span><input class="ctl" type="number" id="rM" min="0" max="59" step="5" value="${c.min % 60}"></label><span class="rc-t">sebelum masuk</span></div>` : ""}
+      <label class="sw-row"><span><b>Juga ingatkan pada jam tertentu</b><small>Mis. pukul 05.00 di hari masuk, atau malam sebelumnya</small></span><input type="checkbox" id="rFx" ${c.fixOn ? "checked" : ""} ${c.on ? "" : "disabled"}></label>
+      ${c.on && c.fixOn ? `<div class="rem-cus"><label class="fld"><span>Pukul</span><input class="ctl" type="time" id="rFt" value="${c.fixTime.replace(".", ":")}"></label><label class="fld"><span>Hari</span><select class="ctl" id="rFd"><option value="same" ${c.fixDay === "same" ? "selected" : ""}>Hari masuk</option><option value="prev" ${c.fixDay === "prev" ? "selected" : ""}>Sehari sebelumnya</option></select></label></div>` : ""}
       ${c.on ? `<p class="info-line">${next ? `Pengingat berikutnya: <b>${new Date(next.at).toLocaleString("id-ID", { weekday: "long", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</b><br><small>${esc(next.body)}</small>` : "Belum ada shift terjadwal dalam 14 hari ke depan."}</p>` : ""}
       <label class="sw-row"><span><b>Notifikasi peringatan</b><small>Jadwal diubah, jadwal final, keputusan pengajuan${lvl() >= 2 ? ", pengajuan baru" : ""}</small></span><input type="checkbox" id="rAl" ${c.alert ? "checked" : ""}></label>
       ${exact === "denied" ? `<div class="warn-box">${ic("warn", 18)}<span>Android membatasi alarm tepat waktu untuk aplikasi ini. <button class="lnk" id="rEx" style="margin:0">Izinkan alarm tepat waktu ›</button></span></div>` : ""}
       ${IS_NATIVE ? `<p class="hint" style="text-align:left">Bila notifikasi tidak muncul saat aplikasi ditutup: Pengaturan HP › Aplikasi › Shift P3 › Baterai › <b>Tidak dibatasi</b>.</p>` : ""}
       <div class="sheet-acts" style="flex-wrap:wrap"><button class="btn ghost" id="rTest">${ic("bell", 18)}Tes notifikasi</button>${!IS_NATIVE ? `<button class="btn ghost" id="rIcs">${ic("cal", 18)}Tambahkan ke kalender</button>` : ""}${isAndroidWeb ? `<a class="btn ghost" href="${APK_URL}" target="_blank" rel="noopener">${ic("download", 18)}Unduh aplikasi Android</a>` : ""}<button class="btn pri" data-close>Selesai</button></div>`);
-    const save = async () => { const o = { on: $("#rOn", s).checked, min: Number($("#rMin", s).value), alert: $("#rAl", s).checked }; if ((o.on || o.alert) && !(await askNotifPermission()) && !IS_NATIVE) toast("Izin notifikasi browser ditolak — pengingat tampil di dalam aplikasi."); setRemCfg(o); closeSheet(); reminderSheet(); };
-    $("#rOn", s).onchange = save; $("#rMin", s).onchange = save; $("#rAl", s).onchange = save;
+    const save = async () => { const mv = $("#rMin", s).value, mins = mv === "x" ? ($("#rH", s) ? Math.min(1439, (Number($("#rH", s).value) || 0) * 60 + (Number($("#rM", s).value) || 0)) || 30 : (custom ? c.min : 135)) : Number(mv);
+      const o = { on: $("#rOn", s).checked, min: mins, alert: $("#rAl", s).checked, fixOn: $("#rFx", s).checked, fixTime: $("#rFt", s) ? ($("#rFt", s).value || "05:00").replace(":", ".") : c.fixTime, fixDay: $("#rFd", s) ? $("#rFd", s).value : c.fixDay }; if ((o.on || o.alert) && !(await askNotifPermission()) && !IS_NATIVE) toast("Izin notifikasi browser ditolak — pengingat tampil di dalam aplikasi."); setRemCfg(o); closeSheet(); reminderSheet(); };
+    $("#rOn", s).onchange = save; $("#rMin", s).onchange = save; $("#rAl", s).onchange = save; $("#rFx", s).onchange = save;
+    ["#rH", "#rM", "#rFt", "#rFd"].forEach(q => { if ($(q, s)) $(q, s).onchange = save; });
     $("#rTest", s).onclick = async () => { await askNotifPermission(); showSysNotif("Tes notifikasi Shift P3", "Notifikasi berfungsi. Pengingat shift akan muncul seperti ini."); };
     if ($("#rIcs", s)) $("#rIcs", s).onclick = downloadIcs;
     if ($("#rEx", s)) $("#rEx", s).onclick = () => LNP.changeExactNotificationSetting().catch(() => { });
@@ -1032,8 +1076,39 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
   // MONITORING — pemantauan lembur & kecukupan orang (gaya Bluedoors, aturan lembur Shift P3)
   // =====================================================================
   const MON_C = { wd: "#2f6fd6", sat: "#e3891c", sun: "#b8327a" };
+  // ---- konversi rupiah lembur (tarif per jabatan × kelipatan per jam ke-n), diatur Admin / Super Admin ----
+  function rpCfg() { const d = { tarif: {}, hk: [], hl: [], jamSab: 3, jamMin: 7 }; try { return Object.assign(d, JSON.parse((st.settings || {}).Rupiah || "{}")); } catch (e) { return d; } }
+  function tierPay(h, tiers) { let t = 0; for (let j = 1; j <= Math.ceil(h - 1e-9); j++) { const part = Math.min(1, h - (j - 1)), r = (tiers || []).find(x => j >= x.dari && j <= x.sampai); t += part * (r ? r.kali : 1); } return t; }
+  function rupiahOf(m, s, c) { const rate = Number(c.tarif[m.jabatan] || 0); let eq = 0;
+    s.L.wd.forEach(it => { eq += tierPay((it.min || 0) / 60, c.hk); }); s.L.sat.forEach(() => { eq += tierPay(c.jamSab, c.hk); }); s.L.sun.forEach(() => { eq += tierPay(c.jamMin, c.hl); });
+    return { rp: Math.round(rate * eq), rate }; }
+  const fmtRp = n => "Rp " + Math.round(n).toLocaleString("id-ID");
+  async function rupiahSheet() {
+    const c = rpCfg(), jab = [...new Set(st.members.map(m => m.jabatan || "-"))].sort();
+    const tierRows = (k) => (c[k].length ? c[k] : []).map((t, i) => `<div class="tr-row" data-k="${k}" data-i="${i}"><span>Jam ke-</span><input class="ctl" type="number" min="1" data-f="dari" value="${t.dari}"><span>s.d.</span><input class="ctl" type="number" min="1" data-f="sampai" value="${t.sampai}"><span>×</span><input class="ctl" type="number" min="0" step="0.1" data-f="kali" value="${t.kali}"><button class="lnk" data-del="${k}|${i}">Hapus</button></div>`).join("") || `<p class="hint" style="text-align:left;margin:4px 0">Belum ada — dihitung ×1.</p>`;
+    const s = sheet(`<div id="rpB"></div>`);
+    const draw = () => { $("#rpB", s).innerHTML = `<h3>Konversi rupiah lembur</h3><p class="sub">Estimasi = tarif per jam (sesuai jabatan) × jumlah jam lembur × kelipatan jam ke-n. Hanya Admin & Super Admin yang bisa mengubah.</p>
+      <p class="lbl-s">Tarif per jam (Rp) per jabatan</p><div class="rp-tarif">${jab.map(j => `<label class="fld"><span>${esc(j)}</span><input class="ctl" type="number" min="0" step="500" data-jab="${esc(j)}" value="${c.tarif[j] || ""}" placeholder="0"></label>`).join("")}</div>
+      <p class="lbl-s">Kelipatan hari kerja (Senin–Sabtu)</p>${tierRows("hk")}<button class="btn sm ghost" data-add="hk">${ic("plus", 16)}Tambah baris</button>
+      <p class="lbl-s">Kelipatan hari libur (Minggu tanpa libur pengganti)</p>${tierRows("hl")}<button class="btn sm ghost" data-add="hl">${ic("plus", 16)}Tambah baris</button>
+      <div class="rem-cus" style="margin-top:12px"><label class="fld"><span>Jam lembur per overtime Sabtu</span><input class="ctl" type="number" min="0" step="0.5" id="rpS" value="${c.jamSab}"></label><label class="fld"><span>Jam lembur per Minggu (lembur)</span><input class="ctl" type="number" min="0" step="0.5" id="rpM" value="${c.jamMin}"></label></div>
+      <p class="hint" style="text-align:left">Lembur hari biasa memakai jam sebenarnya (Shift 1 awal/akhir, Shift 2 long 3 jam). Contoh kelipatan: jam ke-1 s.d. 1 × 1,5; jam ke-2 s.d. 24 × 2.</p><p class="err hide" id="rpE"></p>
+      <div class="sheet-acts"><button class="btn ghost" data-close>Batal</button><button class="btn pri" id="rpSv">Simpan</button></div>`;
+      const pull = () => { s.querySelectorAll("[data-jab]").forEach(i => { const v = Number(i.value); if (v > 0) c.tarif[i.dataset.jab] = v; else delete c.tarif[i.dataset.jab]; });
+        s.querySelectorAll(".tr-row").forEach(r => { const t = c[r.dataset.k][+r.dataset.i]; r.querySelectorAll("[data-f]").forEach(i => t[i.dataset.f] = Number(i.value)); });
+        c.jamSab = Number($("#rpS", s).value) || 0; c.jamMin = Number($("#rpM", s).value) || 0; };
+      s.querySelectorAll("[data-add]").forEach(b => b.onclick = () => { pull(); const L = c[b.dataset.add], last = L[L.length - 1]; L.push({ dari: last ? last.sampai + 1 : 1, sampai: last ? last.sampai + 1 : 1, kali: 1 }); draw(); });
+      s.querySelectorAll("[data-del]").forEach(b => b.onclick = () => { pull(); const [k, i] = b.dataset.del.split("|"); c[k].splice(+i, 1); draw(); });
+      $("#rpSv", s).onclick = async () => { pull(); const bad = ["hk", "hl"].some(k => c[k].some(t => !(t.dari >= 1 && t.sampai >= t.dari && t.kali > 0)));
+        if (bad) { const e = $("#rpE", s); e.textContent = "Periksa baris kelipatan: jam ke- harus ≥ 1, 'sampai' ≥ 'dari', kelipatan > 0."; e.classList.remove("hide"); return; }
+        try { st.settings = (await api("saveSettings", { values: { Rupiah: JSON.stringify(c) } })).settings; closeSheet(); toast("Konversi rupiah tersimpan."); if (st.tab === "mon") renderMon(); } catch (e) { toast(e.message); } };
+    };
+    draw();
+  }
   function renderMon() {
     const td = TODAY(), adm = lvl() >= 2, me = meU();
+    if (!st.settings && !st._setLoading) { st._setLoading = 1; api("settings", {}).then(r => { st.settings = r.settings; st._setLoading = 0; if (st.tab === "mon") renderMon(); }).catch(() => { st._setLoading = 0; }); }
+    const rc = rpCfg();
     if (!st.monP) st.monP = periodOf(td);
     const pk = st.monP, pf = pk, pt = periodEnd(pk), area = st.monA || "all", scope = adm ? (st.monS || "team") : "me";
     const people = (scope === "me" ? [st.byU[me]] : st.members).filter(Boolean).filter(m => area === "all" || grpOf(m) === area);
@@ -1044,6 +1119,7 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
     const daily = days.map(ds => { const o = { ds, wd: 0, sat: 0, sun: 0, min: 0 }; per.forEach(({ s }) => {
       ["wd", "sat", "sun"].forEach(k => s.L[k].forEach(it => { if (it.d === ds) { o[k]++; if (k === "wd") o.min += it.min || 0; } })); }); o.n = o.wd + o.sat + o.sun; return o; });
     const maxN = Math.max(1, ...daily.map(x => x.n)), elapsed = days.filter(d => d <= td).length;
+    per.forEach(x => x.rp = rupiahOf(x.m, x.s, rc)); const RP = per.reduce((n, x) => n + x.rp.rp, 0), noRate = [...new Set(per.filter(x => x.s.wd + x.s.sat + x.s.sun > 0 && !x.rp.rate).map(x => x.m.jabatan || "-"))];
     const ranked = per.map(x => ({ ...x, tot: x.s.wd + x.s.sat + x.s.sun })).sort((a, b) => b.tot - a.tot || b.s.wdMin - a.s.wdMin || a.m.surname.localeCompare(b.m.surname));
     const maxR = Math.max(1, ...ranked.map(x => x.tot));
     // kekurangan orang 7 hari ke depan (operator: P3A ≥ 3, P3B ≥ 2 per shift)
@@ -1069,6 +1145,7 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
           <div><b>${T.sat}</b><small>Overtime Sabtu</small></div><div><b>${T.sun}</b><small>Lembur Minggu</small></div>
           <div><b>${T.hol}</b><small>Masuk tgl merah</small></div><div><b>${cal.n}</b><small>Hari kerja kalender</small></div>
         </div>
+        <div class="mh-rp"><span><small>Estimasi upah lembur</small><b>${fmtRp(RP)}</b>${noRate.length ? `<small class="warn">Tarif belum diisi: ${esc(noRate.join(", "))}</small>` : !rc.hk.length ? `<small class="warn">Kelipatan belum diatur (dihitung ×1)</small>` : ""}</span>${adm ? `<button class="btn sm" id="rpSet">${ic("edit", 16)}Atur rupiah</button>` : ""}</div>
         <div class="mh-prog"><span style="width:${Math.round(elapsed / days.length * 100)}%"></span></div><small>Periode berjalan ${elapsed}/${days.length} hari</small>
       </section>
       <div class="sec-h"><h2>Orang lembur per hari</h2><small>ketuk batang</small></div>
@@ -1083,7 +1160,7 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
       <div class="card mon-rank">${ranked.length ? ranked.map((x, i) => `<button class="mr" data-mu="${x.m.username}">
           <span class="no">${i + 1}</span><span class="nm-c"><b>${esc(x.m.surname)}${x.m.username === me ? " (saya)" : ""}</b><small><i class="g-${grpOf(x.m)}"></i>${GRP_NM[grpOf(x.m)]} · kerja ${x.s.work} hari</small>
           <span class="mr-bar"><span style="width:${x.s.wd / maxR * 100}%;background:${MON_C.wd}"></span><span style="width:${x.s.sat / maxR * 100}%;background:${MON_C.sat}"></span><span style="width:${x.s.sun / maxR * 100}%;background:${MON_C.sun}"></span></span></span>
-          <span class="val"><b>${x.tot}</b><small>${fmtJam(x.s.wdMin)}</small></span></button>`).join("") : `<div class="empty">Tidak ada data.</div>`}</div>
+          <span class="val"><b>${x.tot}</b><small>${fmtJam(x.s.wdMin)}</small>${x.rp.rp ? `<small class="rp">${fmtRp(x.rp.rp)}</small>` : ""}</span></button>`).join("") : `<div class="empty">Tidak ada data.</div>`}</div>
       <div class="sec-h"><h2>Kecukupan orang</h2><small>7 hari ke depan · operator</small></div>
       <div class="card mon-gap">${gaps.length ? gaps.map(g => `<button class="mg" data-gd="${g.ds}"><span class="ic orange">${ic("warn", 18)}</span><span><b>${HR[dow(parse(g.ds))]}, ${fmtDM(g.ds)} · Shift ${g.k} · ${g.g}</b><small>${g.n} dari minimal ${g.need} operator${g.k === 2 && dow(parse(g.ds)) < 5 ? " (termasuk lembur S1 & Shift 2 long)" : ""}${isRed(g.ds) ? " · " + (holOf(g.ds) ? esc(holOf(g.ds).n) : "Minggu") : ""}</small></span><span class="go">${ic("right")}</span></button>`).join("")
         : `<div class="ok-line">${ic("check", 18)} Semua shift 7 hari ke depan memenuhi minimal operator (P3A ≥ 3, P3B ≥ 2).</div>`}</div>
@@ -1091,6 +1168,7 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
     bindHead();
     const pg = $("#pg");
     pg.querySelectorAll("[data-mp]").forEach(b => b.onclick = async () => { st.monP = b.dataset.mp; try { await loadRange(st.monP < st.range[0] ? st.monP : st.range[0], periodEnd(st.monP) > st.range[1] ? periodEnd(st.monP) : st.range[1]); } catch (e) { } renderMon(); });
+    if ($("#rpSet")) $("#rpSet").onclick = rupiahSheet;
     pg.querySelectorAll("[data-ms]").forEach(b => b.onclick = () => { st.monS = b.dataset.ms; renderMon(); });
     pg.querySelectorAll("[data-ma]").forEach(b => b.onclick = () => { st.monA = b.dataset.ma; renderMon(); });
     pg.querySelectorAll("[data-md]").forEach(b => b.onclick = () => { const o = daily.find(x => x.ds === b.dataset.md);
@@ -1239,7 +1317,7 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
     $("#pg").innerHTML = head("Dashboard") + `
       ${lastFinal && st.unread ? `<button class="alert-card final" id="goFinal"><span class="ic green" style="width:42px;height:42px;border-radius:14px;display:grid;place-items:center">${ic("check")}</span><span><b>${esc(lastFinal.Judul)}</b><small>${esc(lastFinal.Isi)}</small></span><span class="go">${ic("right")}</span></button>` : ""}
       <section class="hero" style="${lastFinal && st.unread ? "margin-top:12px" : ""}">
-        <div class="hero-top"><div class="ava">${esc(initials(m.surname))}</div><div><small>Halo, ${greet()}</small><b>${esc(m.surname)}</b></div><span class="role">${esc(m.otoritas)}</span></div>
+        <div class="hero-top"><div class="ava ${(st.byU[me] || m).foto ? "ph" : ""}">${avaIn(st.byU[me] || m)}</div><div><small>Halo, ${greet()}</small><b>${esc(m.surname)}</b></div><span class="role">${esc(m.otoritas)}</span></div>
         <div class="today" id="todayP">${shiftPanel(st.dashDay, true)}</div>
       </section>
       <div class="sec-h"><h2>7 hari ke depan</h2><small>Minggu ini: ${isFinal(ws) ? "final ✓" : "draft"} · depan: ${isFinal(nws) ? "final ✓" : "draft"}</small></div>
@@ -1311,7 +1389,7 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
     } else if (jm === "month") {
       const mv = st.mview || "pay";
       body = `<div class="tools"><div class="mini-seg" role="tablist"><button data-mv="pay" class="${mv === "pay" ? "on" : ""}">Payroll</button><button data-mv="draft" class="${mv === "draft" ? "on" : ""}">Mingguan</button></div>${exp}${adm ? `<button class="btn sm" id="impPay">${ic("upload", 18)}Impor Excel</button>` : ""}${adm ? `<button class="btn sm" id="dedit">${ic("edit", 18)}Atur per hari</button><button class="btn sm" id="cpAll">${ic("copy", 18)}Copy shift</button>` : ""}${adm && st.members.some(isLeader) ? `<button class="btn sm" id="satG">${ic("users", 18)}Sabtu leader</button>` : ""}</div>`
-        + (mv === "pay" ? `<div class="wk-strip">${monthWeeks(y, mo).map(w => { const fin = isFinal(w); return `<div class="wks ${fin ? "fin" : ""}"><span><b>${fmtDM(w)} – ${fmtDM(iso(addDays(parse(w), 6)))}</b><small>${fin ? "✓ Final" : "Draft"}</small></span>${adm && !st.guest ? (fin ? `<button class="btn sm ghost" data-reop="${w}">Buka</button>` : `<button class="btn sm ok" data-fin="${w}">${ic("send", 14)}Submit</button>`) : ""}</div>`; }).join("")}</div>` + monthHTML(y, mo) + payLegendHTML() : monthDraftHTML(y, mo) + legendHTML());
+        + (mv === "pay" ? `<div class="wk-strip">${monthWeeks(y, mo).map(w => { const fin = isFinal(w); return `<div class="wks ${fin ? "fin" : ""}"><span><b>${fmtDM(w)} – ${fmtDM(iso(addDays(parse(w), 6)))}</b><small>${fin ? "✓ Final" : "Draft"}</small></span>${adm && !st.guest ? `<button class="btn sm ghost cpw" data-cpw="${w}" title="Copy shift minggu ini">${ic("copy", 14)}</button>` + (fin ? `<button class="btn sm ghost" data-reop="${w}">Buka</button>` : `<button class="btn sm ok" data-fin="${w}">${ic("send", 14)}Submit</button>`) : ""}</div>`; }).join("")}</div>` + monthHTML(y, mo) + payLegendHTML() : monthDraftHTML(y, mo) + legendHTML());
     } else body = `<div class="tools"><button class="btn sm" id="exp">${ic("download", 18)}Ekspor</button></div>` + myCalHTML(y, mo);
     $("#pg").innerHTML = head("Jadwal") + `
       ${jm !== "day" ? `<div class="mnav"><button data-m="-1" aria-label="Bulan sebelumnya">${ic("left")}</button><b>${BULAN[mo]} ${y}</b><button data-m="1" aria-label="Bulan berikutnya">${ic("right")}</button></div>` : ""}
@@ -1331,6 +1409,7 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
     pg.querySelectorAll("[data-agd]").forEach(b => b.onclick = e => { e.stopPropagation(); agendaSheet(b.dataset.agd); });
     pg.querySelectorAll("[data-cpa]").forEach(b => b.onclick = e => { e.stopPropagation(); copyShiftSheet(b.dataset.cpa); });
     if ($("#cpAll")) $("#cpAll").onclick = () => copyShiftSheet("all");
+    pg.querySelectorAll("[data-cpw]").forEach(b => b.onclick = e => { e.stopPropagation(); copyShiftSheet("all", b.dataset.cpw); });
     pg.querySelectorAll("[data-fin]").forEach(b => b.onclick = () => finalizeWeek(b.dataset.fin));
     pg.querySelectorAll("[data-reop]").forEach(b => b.onclick = () => finalizeWeek(b.dataset.reop, true));
     pg.querySelectorAll(".cal .d[data-cd]").forEach(b => b.onclick = () => cellSheet(b.dataset.cd, meU()));
@@ -1368,8 +1447,10 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
   function legendHTML() {
     return `<div class="legend"><span><i style="background:#fff"></i>Masuk</span><span><i style="background:var(--st-L)"></i>Long shift / lembur s/d 17.30</span><span><b class="rqb sw">⇄</b>Libur pengganti Minggu</span><span><i style="background:var(--st-O)"></i>Off</span><span><i style="background:var(--st-C)"></i>Cuti / ijin</span><span><i style="background:var(--st-S)"></i>Overtime Sabtu 8 jam</span><span><i style="background:var(--st-4)"></i>Shift 4 normal Sabtu (di kolom Shift 3)</span><span><b class="rqb">R</b>Permintaan member</span><span><b class="rqb p">R</b>Pengajuan menunggu</span><span><i style="box-shadow:0 0 0 2px var(--blue)"></i>Saya</span></div>`;
   }
-  function payLegendHTML() {
+  function payLegendHTML(used) {
     const sw = (v, f) => `<span class="pc" style="${f ? `background:#${f}` : ""}">${v}</span>`;
+    if (used) { const it = [["n1", `${sw(1)}07.30–15.30`], ["n2", `${sw(2)}15.30–23.30`], ["n3", `${sw(3)}23.30–07.30`], ["sat", [1, 2, 3].filter(k => used.has("sat" + k)).map(k => sw(k, PAY.sat)).join("") + "Sabtu 5 jam"], ["ot", `${sw(1, PAY.ot)}Sabtu overtime 8 jam`], ["s4", `${sw(4, PAY.s4)}Shift 4 normal 22.30–03.30`], ["ls1", `${sw(1, PAY.ls)}Shift 1 + lembur`], ["ls2", `${sw(2, PAY.ls)}Shift 2 long (19.30–07.30)`], ["off", `${sw("●")}Off`]];
+      return `<div class="legend pay-l">${it.filter(([k]) => k === "sat" ? [1, 2, 3].some(x => used.has("sat" + x)) : used.has(k)).map(([, h]) => `<span>${h}</span>`).join("")}</div>`; }
     return `<div class="legend pay-l"><span>${sw(1)}07.30–15.30</span><span>${sw(2)}15.30–23.30</span><span>${sw(3)}23.30–07.30</span><span>${sw(1, PAY.sat)}${sw(2, PAY.sat)}${sw(3, PAY.sat)}Sabtu 5 jam</span><span>${sw(1, PAY.ot)}Sabtu overtime 8 jam</span><span>${sw(4, PAY.s4)}Shift 4 normal 22.30–03.30</span><span>${sw(1, PAY.ls)}Long shift 1 (07.30–19.30)</span><span>${sw(2, PAY.ls)}Long shift 2 (19.30–07.30)</span><span>${sw("●")}Libur</span><span>${sw("●", PAY.req)}Off permintaan member</span><span>${sw("C", PAY.cuti)}Cuti / ijin</span></div>`;
   }
   function teamMembers(id) { return st.members.filter(m => (TEAMS.some(t => t.id === m.tim) ? m.tim : "LAIN") === id); }
@@ -1416,7 +1497,7 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
   // papan bulanan versi template mingguan: minggu-minggu dalam bulan, ditumpuk
   function monthDraftHTML(y, mo, forExport) {
     return monthWeeks(y, mo).map(w => { const we = iso(addDays(parse(w), 6)), fin = isFinal(w);
-      return `<div class="mwk"><div class="mwk-h"><b>${fmtDM(w)} – ${fmtDM(we)}</b><span class="pill ${fin ? "ok" : "wait"}">${fin ? "Final" : "Draft"}</span>${forExport ? "" : `${lvl() >= 2 && !st.guest ? (fin ? `<button class="btn sm ghost wkb" data-reop="${w}">Buka lagi</button>` : `<button class="btn sm ok wkb" data-fin="${w}">${ic("send", 14)}Submit</button>`) : ""}`}${forExport ? "" : `${lvl() >= 2 && !st.guest ? `<button class="btn sm ghost atur" data-dw="${w}">${ic("edit", 16)}Atur per hari</button>` : ""}<button class="lnk" data-gw="${w}">Buka mingguan ›</button>`}</div>${boardHTML(weekDays(w), forExport, { cp: true })}</div>`; }).join("");
+      return `<div class="mwk"><div class="mwk-h"><b>${fmtDM(w)} – ${fmtDM(we)}</b><span class="pill ${fin ? "ok" : "wait"}">${fin ? "Final" : "Draft"}</span>${forExport ? "" : `${lvl() >= 2 && !st.guest ? (fin ? `<button class="btn sm ghost wkb" data-reop="${w}">Buka lagi</button>` : `<button class="btn sm ok wkb" data-fin="${w}">${ic("send", 14)}Submit</button>`) : ""}`}${forExport ? "" : `${lvl() >= 2 && !st.guest ? `<button class="btn sm ghost atur" data-cpw="${w}">${ic("copy", 16)}Copy shift</button><button class="btn sm ghost atur2" data-dw="${w}">${ic("edit", 16)}Atur per hari</button>` : ""}<button class="lnk" data-gw="${w}">Buka mingguan ›</button>`}</div>${boardHTML(weekDays(w), forExport, { cp: true })}</div>`; }).join("");
   }
   // ---------- drag & drop nama di papan (Admin) — pindah shift di hari yang sama ----------
   function enableDnD(root) {
@@ -1484,7 +1565,7 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
       <p class="err hide" id="smE"></p>
       <div class="sheet-acts"><button class="btn ghost" data-close>Batal</button><button class="btn pri" id="smS">Simpan</button></div>`);
     const paint = () => { $("#smL", s).innerHTML = L.map(m => { const x = draft[m.username];
-      return `<div class="sm-r"><span class="ava">${esc(initials(m.surname))}</span><span class="tx"><b>${esc(m.surname)}</b><small>${esc(m.jabatan || "")}</small></span>
+      return `<div class="sm-r"><span class="ava ${m.foto ? "ph" : ""}">${avaIn(m)}</span><span class="tx"><b>${esc(m.surname)}</b><small>${esc(m.jabatan || "")}</small></span>
         <div class="mini-seg"><button data-u="${m.username}" data-md="Normal" class="${x.mode === "Normal" ? "on" : ""}">Normal</button><button data-u="${m.username}" data-md="Grup" class="${x.mode === "Grup" ? "on" : ""}">Grup</button></div>
         ${x.mode === "Grup" ? `<div class="gpick">${GRUP.map(g => `<button data-u="${m.username}" data-g="${g}" class="${x.grup === g ? "on" : ""}">${g}</button>`).join("")}</div>` : ""}</div>`; }).join("");
       $("#smL", s).querySelectorAll("[data-md]").forEach(b => b.onclick = () => { const x = draft[b.dataset.u]; x.mode = b.dataset.md; if (x.mode === "Grup" && !x.grup) x.grup = "A"; paint(); });
@@ -1531,8 +1612,8 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
       h += `<tr class="msec"><td class="lbl mn">${g.extra ? "Non-payroll" : "Plant " + esc(g.id)}${!g.extra && !forExport && lvl() >= 2 && !st.guest ? ` <button class="cpb" data-cpa="P${esc(g.id)}" title="Copy shift P${esc(g.id)}">${ic("copy", 14)}</button>` : ""}</td><td colspan="${n}"></td></tr>`;
       g.list.forEach(m => {
         h += `<tr><td class="lbl mn ${m.username === meU() ? "me" : ""}"><b>${esc(m.surname)}</b><small>${esc(m.noReg)}</small></td>`;
-        days.forEach(d => { const a = A(d, m.username), c = payCode(d, a, m), p = pendReq(d, m.username);
-          h += `<td class="mc ${parse(d).getDay() === 0 ? "sunc" : ""}" data-d="${d}" data-u="${m.username}" style="${c.f ? `background:#${c.f}` : ""}" title="${esc(m.surname)} · ${fmtShort(d)} · ${esc(statusText(a, d))}">${c.v}${p ? `<b class="dotp" title="Pengajuan menunggu"></b>` : a && a.rq && a.st !== "O" ? `<b class="dotr"></b>` : ""}</td>`; });
+        days.forEach(d => { const a = A(d, m.username), c = forExport ? payCodeX(d, a, m) : payCode(d, a, m), p = forExport ? null : pendReq(d, m.username);
+          h += `<td class="mc ${parse(d).getDay() === 0 ? "sunc" : ""}" data-d="${d}" data-u="${m.username}" style="${c.f ? `background:#${c.f}` : ""}" title="${esc(m.surname)} · ${fmtShort(d)} · ${esc(statusText(a, d))}">${c.v}${p ? `<b class="dotp" title="Pengajuan menunggu"></b>` : !forExport && a && a.rq && a.st !== "O" ? `<b class="dotr"></b>` : ""}</td>`; });
         h += `</tr>`;
       });
     });
@@ -1550,7 +1631,7 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
   }
   // ---- tukar libur Minggu: masuk Minggu ↔ libur pengganti Senin–Jumat berikutnya ----
   // libur pengganti Minggu: pasangan yang diatur manual (kolom Pengganti) diutamakan, selain itu off pertama Senin–Jumat berikutnya
-  function pairedOff(sun, u) { for (let i = -14; i <= 42; i++) { const ds = iso(addDays(parse(sun), i)), a = A(ds, u); if (a && a.st === "O" && a.pg === sun) return ds; } return null; }
+  function pairedOff(sun, u) { for (let i = -70; i <= 70; i++) { const ds = iso(addDays(parse(sun), i)), a = A(ds, u); if (a && a.st === "O" && a.pg === sun) return ds; } return null; }
   function compOff(sun, u) { const p = pairedOff(sun, u); if (p) return p; for (let i = 1; i <= 5; i++) { const ds = iso(addDays(parse(sun), i)), a = A(ds, u); if (a && a.st === "O" && (!a.pg || a.pg === sun)) return ds; } return null; }
   const worked = a => a && a.st !== "O" && a.st !== "C";
   function swapInfo(ds, u) {
@@ -1585,6 +1666,14 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
     if (cur) cells.push({ d: cur, u, s: Math.min(b.s, 3) || nearShift(cur, u), st: "N", rq: false });
     let why = ""; if (cells.some(c => isUrgent(c.d, A(c.d, u), c, m))) { why = await askReason("Alasan perubahan mendadak", "Ada tanggal yang kurang dari 24 jam lagi."); if (!why) return; }
     closeSheet(); saveCells(cells, `Libur pengganti ${m.surname} dipindah ke ${fmtDM(v)}${cur ? ` (${fmtDM(cur)} jadi masuk Shift ${cells[1].s})` : ""}.`, why);
+  }
+  // off tanggal X dipakai sebagai tukaran Minggu pilihan (jadwal lain tidak berubah)
+  async function setOffSunday(ds, u, sun) {
+    const a = A(ds, u), m = st.byU[u]; if (!a || a.st !== "O") return;
+    const prev = sun ? pairedOff(sun, u) : null;
+    if (prev && prev !== ds && !(await confirmBox("Minggu sudah punya pengganti", `Minggu ${fmtDM(sun)} sudah diganti off ${fmtLong(prev)}. Pindahkan pasangannya ke ${fmtLong(ds)}? (Off ${fmtDM(prev)} tetap off, tanpa pasangan.)`, "Pindahkan"))) return;
+    const cells = [{ d: ds, u, s: a.s, st: "O", pg: sun, rq: !!a.rq }]; if (prev && prev !== ds) cells.push({ d: prev, u, s: A(prev, u).s, st: "O", pg: "", rq: !!A(prev, u).rq });
+    closeSheet(); saveCells(cells, sun ? `Off ${m.surname} ${fmtDM(ds)} = pengganti masuk Minggu ${fmtDM(sun)}.` : `Off ${m.surname} ${fmtDM(ds)}: pasangan Minggu otomatis.`, "");
   }
   // ---- klik cepat di komputer: Ctrl = lembur, Shift = off, Ctrl+Shift = cuti/ijin (klik lagi = kembali masuk) ----
   async function quickSet(ds, u, e) {
@@ -1624,10 +1713,11 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
     if (st2 !== "L") o = "";
     return { s: s2, st: st2, o };
   }
-  async function copyShiftSheet(area0) {
+  async function copyShiftSheet(area0, wk0) {
     const [y, mo] = st.jmonth, weeks = monthWeeks(y, mo), first = iso(new Date(y, mo, 1)), last = iso(new Date(y, mo + 1, 0));
     const allW = [iso(addDays(parse(weeks[0]), -7))].concat(weeks), days = []; for (let d = parse(first); iso(d) <= last; d = addDays(d, 1)) days.push(iso(d));
-    const S = { area: area0 || "all", mode: "day", src: TODAY() >= first && TODAY() <= last ? TODAY() : first, tg: new Set(), wsrc: allW[0], wtg: new Set() };
+    const S = { area: area0 || "all", mode: wk0 ? "week" : "day", src: TODAY() >= first && TODAY() <= last ? TODAY() : first, tg: new Set(), wsrc: wk0 || allW[0], wtg: new Set() };
+    if (wk0) { const nx = iso(addDays(parse(wk0), 7)); if (weeks.includes(nx)) S.wtg.add(nx); }
     const s = sheet(`<div id="cpb"></div>`);
     const people = () => st.members.filter(m => S.area === "all" || grpOf(m) === S.area);
     const plan = () => { const out = [], pairs = S.mode === "day" ? [...S.tg].map(t => [[S.src, t]]) : [...S.wtg].map(w => weekDays(S.wsrc).map((d, i) => [d, weekDays(w)[i]]));
@@ -1688,6 +1778,9 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
       ${adm ? `<p class="lbl-s">Shift</p><div class="opt-grid" id="osh">${o.sh.map(([v, l, x]) => `<button data-s="${v}" class="${String(cur.s) === v ? "on" : ""}">${l}${x ? `<small>${x}</small>` : ""}</button>`).join("")}</div>
         <p class="lbl-s">Status</p><div class="opt-grid" id="ost">${o.stt.map(([v, l, x]) => `<button data-st="${v}" class="${cur.st === v ? "on" : ""}">${v === "L" && !satDay && cur.s === 3 ? "Shift 2 long" : l}${x ? `<small>${x}</small>` : ""}</button>`).join("")}</div>${otP}
         <label class="chk"><input type="checkbox" id="crq" ${cur.rq ? "checked" : ""}> Tandai sebagai permintaan member</label>
+        ${a && a.st === "O" && cur.st === "O" ? (() => { const sel = a.pg || "", list = []; for (let i = -10; i <= 3; i++) { const su = iso(addDays(wkStart(parse(ds)), i * 7)); if (su === ds) continue; const b = A(su, u); if (worked(b)) list.push(su); }
+          if (sel && !list.includes(sel)) list.push(sel);
+          return `<label class="fld"><span>Off ini pengganti masuk hari Minggu</span><select class="ctl" id="pgSel"><option value="">Otomatis (Minggu sebelumnya bila ada)</option>${list.sort().reverse().map(su => { const o = pairedOff(su, u); return `<option value="${su}" ${su === sel ? "selected" : ""}>Minggu, ${fmtDM(su)}${o && o !== ds ? " — sudah diganti " + fmtDM(o) : ""}</option>`; }).join("")}</select></label>`; })() : ""}
         ${urgent ? `<div class="warn-box">${ic("warn", 18)}<span><b>Perubahan mendadak</b> — shift dimulai kurang dari 24 jam lagi (atau sudah lewat). Alasan wajib diisi dan member akan diberi notifikasi.</span></div>
           <label class="fld"><span>Alasan perubahan</span><textarea class="ctl" id="cwhy" maxlength="300" placeholder="Contoh: ganti orang sakit">${esc(cur.why || "")}</textarea></label>` : fin && changed ? `<div class="warn-box info">${ic("bell", 18)}<span>Minggu ini sudah final. ${esc(m.surname)} akan diberi notifikasi perubahan.</span></div>` : ""}
         <p class="err hide" id="cerr"></p>
@@ -1696,6 +1789,7 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
     };
     const s = sheet(draw());
     s.addEventListener("click", e => { const b = e.target.closest("[data-mvoff]"); if (b) { e.preventDefault(); moveCompOff(b.dataset.mvoff, u); } });
+    s.addEventListener("change", e => { if (e.target.id === "pgSel") setOffSunday(ds, u, e.target.value); });
     const redraw = () => { if ($("#cwhy", s)) cur.why = $("#cwhy", s).value; cur.rq = $("#crq", s) ? $("#crq", s).checked : cur.rq; s.innerHTML = `<div class="grab"></div>` + draw(); bind(); };
     const bind = () => {
       s.querySelectorAll("[data-s]").forEach(b => b.onclick = () => { cur.s = Number(b.dataset.s); if (cur.s === 4 && cur.st === "S") cur.st = "N"; cur.o = cur.st === "L" && cur.s === 1 ? (cur.o && cur.o !== "|" ? cur.o : "|19.30") : ""; redraw(); });
@@ -1942,7 +2036,7 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
       ${sa || lvl() >= 2 ? `<div class="tools">${sa ? `<button class="btn pri sm" id="madd">${ic("plus", 18)}Tambah member</button><button class="btn sm" id="mimp">${ic("upload", 18)}Impor Excel</button>` : ""}<button class="btn sm" id="msat">${ic("users", 18)}Sabtu leader</button></div>` : `<div style="height:10px"></div>`}
       ${pendAcc.length ? `<div class="sec-h" style="margin-top:6px"><h2>Permintaan akun</h2><small>${pendAcc.length} menunggu</small></div><div class="list">${pendAcc.map(r => `<div class="req"><div class="top"><b>${esc(r.Nama)}</b><span class="pill wait">Menunggu</span></div><p>No. Reg <b>${esc(r.NoReg)}</b> · telp <a href="https://wa.me/${waNum(r.Telepon)}" target="_blank" rel="noopener">${esc(r.Telepon)}</a>${r.Catatan ? `<br>“${esc(r.Catatan)}”` : ""}<br><span style="color:var(--ink-3)">${esc(r.Waktu)}</span></p><div class="acts"><button class="btn no" data-arno="${r.ID}">${ic("x", 18)}Tolak</button><button class="btn ok" data-aryes="${r.ID}">${ic("plus", 18)}Buat akun</button></div></div>`).join("")}</div>` : ""}
       <div class="sec-h" style="margin-top:6px"><h2>${shown.length} member</h2><small>Maintenance &amp; Tooling P3</small></div>
-      <div class="list">${shown.map(m => `<button class="row-card" data-mu="${m.username}"><span class="ava">${esc(initials(m.surname))}</span><span class="tx"><b>${esc(m.surname)}</b><small>${esc(m.jabatan)} · ${esc(m.noReg)} · ${esc(m.area)}${m.payroll ? " · payroll " + esc(m.payroll) : ""}${isLeader(m) ? ` · Sabtu: ${isGrup(st.byU[m.username] || m) ? "Grup " + esc((st.byU[m.username] || m).grupSabtu) : "Normal"}` : ""}</small></span>${m.aktif === false ? `<span class="pill off">Nonaktif</span>` : `<span class="pill ${ROLE_CLS[m.otoritas] || "mb"}">${esc(m.otoritas)}</span>`}</button>`).join("") || `<div class="empty">Tidak ada member yang cocok.</div>`}</div>`;
+      <div class="list">${shown.map(m => `<button class="row-card" data-mu="${m.username}"><span class="ava ${m.foto ? "ph" : ""}">${avaIn(m)}</span><span class="tx"><b>${esc(m.surname)}</b><small>${esc(m.jabatan)} · ${esc(m.noReg)} · ${esc(m.area)}${m.payroll ? " · payroll " + esc(m.payroll) : ""}${isLeader(m) ? ` · Sabtu: ${isGrup(st.byU[m.username] || m) ? "Grup " + esc((st.byU[m.username] || m).grupSabtu) : "Normal"}` : ""}</small></span>${m.aktif === false ? `<span class="pill off">Nonaktif</span>` : `<span class="pill ${ROLE_CLS[m.otoritas] || "mb"}">${esc(m.otoritas)}</span>`}</button>`).join("") || `<div class="empty">Tidak ada member yang cocok.</div>`}</div>`;
     bindHead();
     const pg = $("#pg");
     $("#mq").oninput = e => { st.q = e.target.value; const pos = e.target.selectionStart; renderMember().then(() => { const i = $("#mq"); i.focus(); i.setSelectionRange(pos, pos); }); };
@@ -1967,14 +2061,15 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
     const sa = lvl() >= 3;
     if (!sa) {
       const a = A(TODAY(), m.username);
-      return sheet(`<div class="prof" style="padding:6px 0 0"><div class="ava">${esc(initials(m.surname))}</div><h2>${esc(m.surname)}</h2><p>${esc(m.nama)}</p>
+      const s0 = sheet(`<div class="prof" style="padding:6px 0 0"><div class="ava ${m.foto ? "ph" : ""}">${avaIn(m)}</div><h2>${esc(m.surname)}</h2><p>${esc(m.nama)}</p>${photoBlock(m)}
         <dl class="kv"><dt>No. Reg</dt><dd>${esc(m.noReg)}</dd><dt>Jabatan</dt><dd>${esc(m.jabatan)}</dd><dt>Bagian</dt><dd>${esc(m.bagian)}</dd><dt>Area</dt><dd>${esc(m.area)}</dd><dt>Otoritas</dt><dd>${esc(m.otoritas)}</dd><dt>Hari ini</dt><dd>${esc(statusText(a, TODAY()))}</dd></dl></div>
         <div class="sheet-acts"><button class="btn ghost" data-close>Tutup</button></div>`);
+      bindPhoto(s0, () => { closeSheet(); render(); memberSheet(st.byU[m.username] || m); }); return s0;
     }
     const x = m || Object.assign({ surname: "", nama: "", noReg: "", jabatan: "Operator", otoritas: "Member", bagian: "Maintenance", area: "Plant 3A", tim: "BD", kode: "E", payroll: "3A", urutPayroll: 99, namaPayroll: "", aktif: true }, prefill || {});
     const fld = (id, l, v, t = "text") => `<label class="fld"><span>${l}</span><input class="ctl" id="${id}" type="${t}" value="${esc(v)}"></label>`;
     const sel = (id, l, v, opts) => `<label class="fld"><span>${l}</span><select class="ctl" id="${id}">${opts.map(o => { const [k, t] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(k)}" ${k === v ? "selected" : ""}>${esc(t)}</option>`; }).join("")}</select></label>`;
-    const s = sheet(`<h3>${m ? "Ubah member" : "Tambah member"}</h3><p class="sub">${m ? `Username: <b>${esc(m.username)}</b>${m.wajibGanti ? " · belum ganti password awal" : ""}` : "Username = nama panggilan (Surname). Password awal = Surname123."}</p>
+    const s = sheet(`${m ? `<div class="ph-top"><span class="ava ${m.foto ? "ph" : ""}">${avaIn(m)}</span>${photoBlock(m)}</div>` : ""}<h3>${m ? "Ubah member" : "Tambah member"}</h3><p class="sub">${m ? `Username: <b>${esc(m.username)}</b>${m.wajibGanti ? " · belum ganti password awal" : ""}` : "Username = nama panggilan (Surname). Password awal = Surname123."}</p>
       <form id="mf">${fld("fs", "Surname / nama panggilan (username)", x.surname)}${fld("fn", "Nama lengkap", x.nama)}${fld("fr", "No. Reg (KODE di payroll)", x.noReg)}${fld("fj", "Jabatan", x.jabatan)}
       ${sel("fo", "Otoritas", x.otoritas, ["Super Admin", "Admin", "Member"])}${fld("fb", "Bagian", x.bagian)}${fld("fa", "Area", x.area)}
       ${sel("ft", "Tim di jadwal", x.tim || "LAIN", TEAMS.map(t => [t.id, t.id === "AM" ? "Assistant Manager" : t.id === "LAIN" ? "Lainnya" : t.title === "P3B" ? "P3B" : cap(t.title.toLowerCase())]))}
@@ -1986,6 +2081,7 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
       ${m ? `<div class="tools"><button type="button" class="btn sm" id="frs">${ic("key", 18)}Reset password</button>${m.username !== meU() ? `<button type="button" class="btn no sm" id="fdl">Hapus</button>` : ""}</div>` : ""}
       <div class="sheet-acts"><button type="button" class="btn ghost" data-close>Batal</button><button class="btn pri">Simpan</button></div></form>`);
     const fe = $("#fe", s), fail = t => { fe.textContent = t; fe.classList.remove("hide"); };
+    if (m) bindPhoto(s, () => { closeSheet(); render(); memberSheet(st.byU[m.username] || m, prefill, onSaved); });
     $("#mf", s).onsubmit = async e => {
       e.preventDefault();
       const member = { surname: $("#fs", s).value.trim(), nama: $("#fn", s).value.trim(), noReg: $("#fr", s).value.trim(), jabatan: $("#fj", s).value.trim(), otoritas: $("#fo", s).value, bagian: $("#fb", s).value.trim(), area: $("#fa", s).value.trim(), tim: $("#ft", s).value === "LAIN" ? "" : $("#ft", s).value, kode: $("#fk", s).value,
@@ -2067,7 +2163,8 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
     sheet(`<h3>Panduan aplikasi Shift P3</h3><p class="sub">Versi ${APP_VERSION}. Panduan lengkap (PDF) bisa diminta ke Super Admin.</p>
       ${sec("1. Masuk & ganti password", `<ol class="steps"><li>Username = nama panggilan (contoh <b>katoni</b>).</li><li>Password awal diberikan Super Admin. Saat login pertama wajib membuat password baru (min. 6 karakter).</li><li>Lupa password: minta Super Admin menekan <b>Reset password</b>.</li><li>Belum punya akun: <b>Masuk sebagai tamu</b> › <b>Minta akun</b>.</li></ol>`, true)}
       ${sec("Dashboard (v0.4)", `<ol class="steps"><li>Kartu biru: ketuk <b>Shift 1/2/3</b> untuk melihat semua orang di shift itu, lengkap dengan jabatan, tim, dan jam. Ketuk <b>Off · Cuti</b> untuk daftar yang libur.</li><li><b>Geser kartu ke kiri/kanan</b> (atau tombol ‹ ›, atau ketuk tanggal di "7 hari ke depan") untuk melihat siapa yang masuk besok sampai 6 hari ke depan.</li><li>Tombol <b>Semua / P3A / P3B</b> memisahkan area. Titik kuning = P3A, oranye = P3B, biru = leader.</li><li>Kotak ringkasan periode (hari kerja, lembur hari biasa, overtime Sabtu, lembur Minggu, shift malam, off, cuti) bisa diketuk untuk melihat tanggal-tanggalnya; ketuk tanggal untuk membuka jadwal hari itu.</li></ol>`)}
-      ${sec("Baru di v0.9", `<ol class="steps"><li><b>Note / agenda per tanggal</b> (Admin): ketuk <b>+ note</b> di bawah tanggal pada papan mingguan/bulanan. Note tampil sebagai kotak kuning di atas kolom tanggal (tidak menutupi nama) dan di Dashboard.</li><li><b>Klik cepat di komputer</b> (Admin): <b>Ctrl + klik</b> nama = lembur sesuai harinya (Shift 1 lembur s/d 19.30, Shift 3 → Shift 2 long, Sabtu → overtime), <b>Shift + klik</b> = off, <b>Ctrl + Shift + klik</b> = cuti/ijin. Klik lagi dengan tombol yang sama = kembali masuk.</li><li><b>Copy shift</b> di jadwal bulanan: tombol di sebelah tulisan Area (P3A/P3B) atau "Copy shift" (semua). Salin hari → hari lain atau minggu → minggu lain.</li><li><b>Ubah tanggal libur pengganti</b>: ketuk nama di hari Minggu yang masuk (atau di hari off penggantinya) › "Ubah tanggal libur pengganti". Off pindah ke tanggal pilihan; off lama jadi masuk.</li><li><b>Submit final</b> juga ada di jadwal bulanan (tampilan Payroll dan Mingguan).</li></ol>`, true)}
+      ${sec("Baru di v1.0", `<ol class="steps"><li><b>Copy shift per minggu</b>: tombol di judul tiap minggu (bulanan › Mingguan) dan di deretan minggu (bulanan › Payroll).</li><li><b>Off sebagai tukaran Minggu pilihan</b> (Admin): ketuk nama di hari off › pilih "Off ini pengganti masuk hari Minggu" (mis. off 1 Des = tukaran Minggu 15 Nov).</li><li><b>Ekspor untuk payroll</b> (Excel/JPG/PDF bulanan): off permintaan tampil sebagai off biasa, cuti/ijin tampil sesuai posisi shift-nya, dan legenda hanya berisi yang dipakai di bulan itu. Tampilan di aplikasi tetap seperti biasa.</li><li><b>Foto akun</b>: Admin & Super Admin menambah/mengganti foto di menu Member.</li><li><b>Pengingat</b>: pilihan "Atur sendiri…" (jam + menit sebelum masuk) dan "Juga ingatkan pada jam tertentu" (mis. 05.00 di hari masuk atau malam sebelumnya). Setiap orang menyalakan/mematikan sendiri.</li><li><b>Rupiah lembur</b> di Monitor: Admin mengatur tarif per jam per jabatan dan kelipatan jam ke-n (hari kerja & hari libur).</li></ol>`, true)}
+      ${sec("Baru di v0.9", `<ol class="steps"><li><b>Note / agenda per tanggal</b> (Admin): ketuk <b>+ note</b> di bawah tanggal pada papan mingguan/bulanan. Note tampil sebagai kotak kuning di atas kolom tanggal (tidak menutupi nama) dan di Dashboard.</li><li><b>Klik cepat di komputer</b> (Admin): <b>Ctrl + klik</b> nama = lembur sesuai harinya (Shift 1 lembur s/d 19.30, Shift 3 → Shift 2 long, Sabtu → overtime), <b>Shift + klik</b> = off, <b>Ctrl + Shift + klik</b> = cuti/ijin. Klik lagi dengan tombol yang sama = kembali masuk.</li><li><b>Copy shift</b> di jadwal bulanan: tombol di sebelah tulisan Area (P3A/P3B) atau "Copy shift" (semua). Salin hari → hari lain atau minggu → minggu lain.</li><li><b>Ubah tanggal libur pengganti</b>: ketuk nama di hari Minggu yang masuk (atau di hari off penggantinya) › "Ubah tanggal libur pengganti". Off pindah ke tanggal pilihan; off lama jadi masuk.</li><li><b>Submit final</b> juga ada di jadwal bulanan (tampilan Payroll dan Mingguan).</li></ol>`)}
       ${sec("Baru di v0.7", `<ol class="steps"><li><b>Zoom</b> papan bulanan/mingguan/harian: tombol − 100% +, cubit dua jari, atau Ctrl + scroll di komputer.</li><li>Setelah mengisi/mengubah jadwal, tampilan <b>tetap di posisi terakhir</b> (tidak kembali ke kiri).</li><li>Kartu pengajuan dan notifikasi punya tombol <b>Lihat di jadwal</b> → langsung ke hari itu dan nama disorot.</li><li><b>Tukar off</b>: pindahkan hari off ke tanggal lain (boleh ke periode sebelum/sesudah). Batas per periode diatur Admin di Request › Persetujuan.</li><li><b>Pengingat shift</b> (Akun › Pengingat shift &amp; notifikasi HP): nyalakan/matikan dan atur berapa lama sebelum jam masuk. Aplikasi Android menampilkannya di layar notifikasi HP walau ditutup; iPhone pakai <b>Tambahkan ke kalender</b>.</li><li><b>Kalender Indonesia</b>: libur nasional &amp; cuti bersama (SKB 3 Menteri 2026–2027) berwarna merah. Dashboard menampilkan <b>Hari kerja kalender</b> periode 20–19 (tanpa Minggu &amp; tanggal merah) dan <b>Masuk tanggal merah</b>.</li><li><b>Lembur dalam jam</b>: Shift 1 lembur awal mulai 05.30 dan/atau lembur akhir mulai 16.00 s.d. maks 01.00 (istirahat 17.30–18.30 tidak dihitung). Shift 3 yang masuk 19.30 menjadi <b>Shift 2 long</b> (19.30–07.30, lembur 3 jam).</li></ol>`)}
       ${sec("Baru di v0.6", `<ol class="steps"><li>Senin–Jumat Shift 1 ada status <b>Lembur s/d 17.30</b> (2 jam) selain long shift s/d 19.30. Di payroll sama seperti long shift (angka 1, biru); dihitung lembur hari biasa.</li><li>Sabtu jam normal untuk shift leader (mode Normal), Anita, dan Fahtur: <b>5 jam + lembur 3 jam</b> sesuai shift (S1 s/d 15.30, S2 s/d 20.30, S3 s/d 01.30). AM, Adit, dan leader mode Grup tidak termasuk.</li><li>Ketuk nama untuk melihat <b>tukar libur Minggu</b>: masuk Minggu → tanggal libur penggantinya, dan sebaliknya. Bila off lebih dari 1x dalam seminggu, semua tanggal off dan alasannya ditampilkan. Tanda <b>⇄</b> di papan = libur pengganti Minggu.</li></ol>`)}
       ${sec("Baru di v0.5", `<ol class="steps"><li><b>Bulanan › Mingguan</b>: jadwal sebulan ditampilkan dengan template mingguan (Shift 1/2/3 per tim), minggu demi minggu. Tombol <b>Payroll</b> kembali ke format payroll.</li><li><b>Admin</b>: tekan-tahan nama di papan mingguan/harian (di komputer: klik lalu seret), lalu geser ke kolom Shift lain di <b>hari yang sama</b>. Perubahan &lt; 24 jam sebelum shift tetap wajib diberi alasan.</li><li><b>Sabtu leader</b> (menu Member atau Jadwal › Bulanan, Admin/Super Admin): shift leader &amp; Ast. Manager diatur <b>Normal</b> (Sabtu 5 jam, bisa lembur) atau <b>Grup A–D</b> (Sabtu 07.00–15.00 hanya saat giliran: A 21 Nov, B 28 Nov, C 5 Des, D 12 Des, lalu berulang). Setelah disimpan, giliran bisa langsung diterapkan ke jadwal.</li></ol>`)}
@@ -2084,13 +2181,13 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
   function renderAkun() {
     const m = st.user, adm = lvl() >= 2;
     $("#pg").innerHTML = head("Akun") + `
-      <div class="card prof"><div class="ava">${esc(initials(m.surname))}</div><h2>${esc(m.surname)}</h2><p>${esc(m.nama)}</p>
+      <div class="card prof"><div class="ava ${(st.byU[m.username] || m).foto ? "ph" : ""}">${avaIn(st.byU[m.username] || m)}</div><h2>${esc(m.surname)}</h2><p>${esc(m.nama)}</p>
         <dl class="kv"><dt>Username</dt><dd>${esc(m.username)}</dd><dt>No. Reg</dt><dd>${esc(m.noReg)}</dd><dt>Jabatan</dt><dd>${esc(m.jabatan)}</dd><dt>Bagian</dt><dd>${esc(m.bagian)}</dd><dt>Area</dt><dd>${esc(m.area)}</dd><dt>Otoritas</dt><dd><span class="pill ${ROLE_CLS[m.otoritas]}">${esc(m.otoritas)}</span></dd></dl></div>
       <div class="sec-h"><h2>Pengaturan</h2></div>
       <div class="menu-l">
         <button id="aPw"><span class="ic blue">${ic("key", 20)}</span><span>Ganti password<small>Minimal 6 karakter</small></span></button>
         <button id="aNt"><span class="ic orange">${ic("bell", 20)}</span><span>Notifikasi<small>${st.unread ? st.unread + " belum dibaca" : "Tidak ada yang baru"}</small></span></button>
-        <button id="aRem"><span class="ic navy">${ic("clock", 20)}</span><span>Pengingat shift &amp; notifikasi HP<small>${remCfg().on ? "Aktif · " + (REM_OPTS.find(x => x[0] === remCfg().min) || [0, remCfg().min + " menit"])[1] + " sebelum masuk" : "Mati — ketuk untuk menyalakan"}</small></span></button>
+        <button id="aRem"><span class="ic navy">${ic("clock", 20)}</span><span>Pengingat shift &amp; notifikasi HP<small>${remCfg().on ? "Aktif · " + minLabel(remCfg().min) + " sebelum masuk" + (remCfg().fixOn ? " + pukul " + remCfg().fixTime : "") : "Mati — ketuk untuk menyalakan"}</small></span></button>
         ${adm ? `<button id="aPay"><span class="ic green">${ic("file", 20)}</span><span>Impor jadwal dari Excel<small>Format draft jadwal (Shift Maintenance) atau Shift Payroll</small></span></button>
         <button id="aImp"><span class="ic teal">${ic("upload", 20)}</span><span>Impor jadwal dari Papan Shift<small>File cadangan .json dari aplikasi Papan Shift di PC</small></span></button>
         <button id="aLog"><span class="ic pink">${ic("history", 20)}</span><span>Riwayat perubahan jadwal<small>Termasuk perubahan mendadak + alasan</small></span></button>` : ""}
@@ -2212,7 +2309,7 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
   async function captureView(v) {
     await LIB.h2c();
     const [y, mo] = st.jmonth;
-    const content = v.kind === "month" ? monthHTML(y, mo, true) + payLegendHTML() : v.kind === "monthDraft" ? monthDraftHTML(y, mo, true) + legendHTML() : v.kind === "me" ? myCalHTML(y, mo, true) : boardHTML(v.days, true) + legendHTML();
+    const content = v.kind === "month" ? monthHTML(y, mo, true) + payLegendHTML(payUsed(y, mo)) : v.kind === "monthDraft" ? monthDraftHTML(y, mo, true) + legendHTML() : v.kind === "me" ? myCalHTML(y, mo, true) : boardHTML(v.days, true) + legendHTML();
     const box = document.createElement("div"); box.className = "cap" + (v.kind === "me" ? " cap-me" : "");
     box.innerHTML = `<div class="cap-h"><img src="${IMG.logo}" alt=""><div><b>${esc(v.title)}</b><small>Maintenance &amp; Tooling P3 · PT. Indospring Tbk · dicetak ${nowStamp()} oleh ${esc(st.user.surname)}</small></div></div>${content}`;
     document.body.appendChild(box);
@@ -2270,7 +2367,7 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
       g.list.forEach(m => {
         ws.getCell(r, 2).value = m.noReg; ws.getCell(r, 3).value = m.namaPayroll || cap(String(m.nama || m.surname).toLowerCase()).replace(/\b\w/g, c => c.toUpperCase());
         for (let i = 1; i <= n; i++) {
-          const ds = iso(new Date(y, mo, i)), c = payCode(ds, A(ds, m.username), m), x = ws.getCell(r, 3 + i);
+          const ds = iso(new Date(y, mo, i)), c = payCodeX(ds, A(ds, m.username), m), x = ws.getCell(r, 3 + i);
           if (c.v !== "") x.value = c.v; if (c.f) x.fill = fillX(c.f);
           { const a0 = A(ds, m.username); if (a0 && (a0.st === "L" || a0.st === "P") && a0.s === 1 && dow(parse(ds)) !== 5) { const o = otOf(a0); x.note = `Lembur ${o.e || "-"}|${o.x || "-"} (${fmtJam(otMinutes(ds, a0))})`; } }
           x.font = { name: "Aptos Narrow", size: 7, bold: c.f === PAY.req }; x.alignment = { horizontal: "center", vertical: "middle" }; x.border = BORDER;
@@ -2282,10 +2379,12 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
       if (gi < groups.length - 1) r++;                          // baris kosong antar plant (seperti template)
     });
     ws.mergeCells(r, 1, r, 3); ws.getCell(r, 1).value = "Keterangan :"; ws.getCell(r, 1).font = { bold: true }; r++;
-    const leg = [[1, null, ": Jam Kerja ( 07.30 - 15.30)"], [2, null, ": Jam Kerja ( 15.30 - 23.30)"], [3, null, ": Jam Kerja ( 23.30 - 07.30)"],
-      [1, PAY.sat, ": Jam Kerja 5 Jam ( 07.30 - 12.30)"], [2, PAY.sat, ": Jam Kerja 5 Jam ( 12.30 - 17.30)"], [3, PAY.sat, ": Jam Kerja 5 Jam ( 17.30 - 22.30)"],
-      [1, PAY.ls, ": Shift 1 + lembur (awal mulai 05.30 / akhir 16.00 s.d. maks 01.00, istirahat 17.30-18.30) — jam di catatan sel"], [2, PAY.ls, ": Shift 2 long ( 19.30 - 07.30, lembur 3 jam)"], ["", null, "Tanggal merah = libur nasional / cuti bersama (tanggal huruf merah)"], ["●", null, ": waktunya Libur"], ["●", PAY.req, ": OFF permintaan member"],
-      [1, PAY.ot, ": Overtime Sabtu 8 Jam ( 07.30 - 15.30 / 15.30 - 23.30 / 23.30 - 07.30 )"], [4, PAY.s4, ": Shift 4 normal Sabtu ( 22.30 - 03.30)"], ["C", PAY.cuti, ": Cuti / ijin"]];
+    const used = payUsed(y, mo), hasHol = Array.from({ length: last - 3 }, (_, k) => iso(new Date(y, mo, k + 1))).some(d => LIBUR[d]);
+    const leg = [["n1", 1, null, ": Jam Kerja ( 07.30 - 15.30)"], ["n2", 2, null, ": Jam Kerja ( 15.30 - 23.30)"], ["n3", 3, null, ": Jam Kerja ( 23.30 - 07.30)"],
+      ["sat1", 1, PAY.sat, ": Jam Kerja 5 Jam ( 07.30 - 12.30)"], ["sat2", 2, PAY.sat, ": Jam Kerja 5 Jam ( 12.30 - 17.30)"], ["sat3", 3, PAY.sat, ": Jam Kerja 5 Jam ( 17.30 - 22.30)"],
+      ["ls1", 1, PAY.ls, ": Shift 1 + lembur (awal mulai 05.30 / akhir 16.00 s.d. maks 01.00, istirahat 17.30-18.30) — jam di catatan sel"], ["ls2", 2, PAY.ls, ": Shift 2 long ( 19.30 - 07.30, lembur 3 jam)"],
+      ["ot", 1, PAY.ot, ": Overtime Sabtu 8 Jam ( 07.30 - 15.30 / 15.30 - 23.30 / 23.30 - 07.30 )"], ["s4", 4, PAY.s4, ": Shift 4 normal Sabtu ( 22.30 - 03.30)"], ["off", "●", null, ": Off / libur"],
+      ["hol", "", null, "Tanggal merah = libur nasional / cuti bersama (tanggal huruf merah)"]].filter(x => x[0] === "hol" ? hasHol : used.has(x[0])).map(x => x.slice(1));
     leg.forEach(([v, f, txt]) => { const a = ws.getCell(r, 1); a.value = v; a.alignment = { horizontal: "center" }; if (f) a.fill = fillX(f); ws.getCell(r, 2).value = txt; r++; });
     ws.pageSetup.printArea = `A1:${ws.getColumn(last).letter}${r}`;
   }
