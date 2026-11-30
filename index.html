@@ -551,6 +551,11 @@ th.dh .agn{max-width:100%}
 .rq-float .rqf-h{cursor:pointer} .rq-float.mini .rqf-b{display:none} .rq-float.mini{padding:8px 12px} .rq-float.mini .rqf-a{margin-top:6px}
 .rl-ov.fin{pointer-events:none;background:rgba(8,12,30,.25);transition:background .6s} .rl-ov.fin .rl-card{pointer-events:auto}
 .rq-float.mini .rqf-h::after{content:"▴ detail";font-size:11px;color:var(--ink-3);white-space:nowrap} .rq-float:not(.mini) .rqf-h::after{content:"▾";font-size:12px;color:var(--ink-3)} .rqf-h .rqf-x{order:3}
+.prof .ava-up{position:relative;cursor:pointer;display:grid;place-items:center}
+.prof .ava-up .ava-cam{position:absolute;right:-6px;bottom:-6px;width:26px;height:26px;border-radius:50%;background:var(--blue,#2b4ea7);color:#fff;display:grid;place-items:center;box-shadow:0 0 0 3px #fff}
+.prof .ava-up:hover{filter:brightness(.95)}
+.hl-pick{flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.prof .ava-up{overflow:visible} .prof .ava-up img{border-radius:inherit;width:100%;height:100%;object-fit:cover}
 
 </style>
 </head>
@@ -773,7 +778,7 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
   window.addEventListener("appinstalled", () => { installEvt = null; toast("Aplikasi Shift P3 terpasang di HP."); });
   const isStandalone = () => window.matchMedia && window.matchMedia("(display-mode: standalone)").matches || navigator.standalone;
   async function doInstall() { if (!installEvt) return installHelp(); installEvt.prompt(); try { await installEvt.userChoice; } catch (e) { } installEvt = null; }
-  const APP_VERSION = "1.1";
+  const APP_VERSION = "1.2";
   // versi baru (aplikasi terinstal): tampilkan ajakan memperbarui
   function showUpdateBar(apply) {
     if (document.getElementById("updBar")) return;
@@ -1206,19 +1211,25 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
   // =====================================================================
   const MON_C = { wd: "#2f6fd6", sat: "#e3891c", sun: "#b8327a" };
   // ---- konversi rupiah lembur (tarif per jabatan × kelipatan per jam ke-n), diatur Admin / Super Admin ----
-  function rpCfg() { const d = { tarif: {}, hk: [], hl: [], jamSab: 3, jamMin: 7 }; try { return Object.assign(d, JSON.parse((st.settings || {}).Rupiah || "{}")); } catch (e) { return d; } }
+  const HL_KEY = "Harian Lepas (HL)";
+  function rpCfg() { const d = { tarif: {}, hk: [], sab: [], hl: [], jamMin: 7 }; let c = d; try { c = Object.assign(d, JSON.parse((st.settings || {}).Rupiah || "{}")); } catch (e) { }
+    if (!Array.isArray(c.sab)) c.sab = []; if (!Array.isArray(c.lepas)) c.lepas = st.members.filter(m => /^adit$/i.test(m.username)).map(m => m.username); return c; }
+  const isLepas = (m, c) => !!m && (c || rpCfg()).lepas.includes(m.username);
   function tierPay(h, tiers) { let t = 0; for (let j = 1; j <= Math.ceil(h - 1e-9); j++) { const part = Math.min(1, h - (j - 1)), r = (tiers || []).find(x => j >= x.dari && j <= x.sampai); t += part * (r ? r.kali : 1); } return t; }
-  function rupiahOf(m, s, c) { const rate = Number(c.tarif[m.jabatan] || 0); let eq = 0;
-    s.L.wd.forEach(it => { eq += tierPay((it.min || 0) / 60, c.hk); }); s.L.sat.forEach(it => { eq += tierPay((it.min || satOtMinutes(it.a)) / 60, c.hk); }); s.L.sun.forEach(() => { eq += tierPay(c.jamMin, c.hl); });
-    return { rp: Math.round(rate * eq), rate }; }
+  // Harian Lepas: tarif flat per jam, tanpa kelipatan. Lainnya: kelipatan Senin–Jumat (hk), Sabtu (sab), Minggu tanpa libur pengganti (hl)
+  function rupiahOf(m, s, c) { const hl = isLepas(m, c), rate = Number((hl ? c.tarif[HL_KEY] : c.tarif[m.jabatan]) || 0), pay = (h, t) => hl ? h : tierPay(h, t); let eq = 0;
+    s.L.wd.forEach(it => { eq += pay((it.min || 0) / 60, c.hk); }); s.L.sat.forEach(it => { eq += pay((it.min || satOtMinutes(it.a)) / 60, c.sab); }); s.L.sun.forEach(() => { eq += pay(c.jamMin, c.hl); });
+    return { rp: Math.round(rate * eq), rate, hl }; }
   const fmtRp = n => "Rp " + Math.round(n).toLocaleString("id-ID");
   async function rupiahSheet() {
-    const c = rpCfg(), jab = [...new Set(st.members.map(m => m.jabatan || "-"))].sort();
+    const c = rpCfg(), jab = [HL_KEY, ...[...new Set(st.members.map(m => m.jabatan || "-"))].sort()];
     const tierRows = (k) => (c[k].length ? c[k] : []).map((t, i) => `<div class="tr-row" data-k="${k}" data-i="${i}"><span>Jam ke-</span><input class="ctl" type="number" min="1" data-f="dari" value="${t.dari}"><span>s.d.</span><input class="ctl" type="number" min="1" data-f="sampai" value="${t.sampai}"><span>×</span><input class="ctl" type="number" min="0" step="0.1" data-f="kali" value="${t.kali}"><button class="lnk" data-del="${k}|${i}">Hapus</button></div>`).join("") || `<p class="hint" style="text-align:left;margin:4px 0">Belum ada — dihitung ×1.</p>`;
     const s = sheet(`<div id="rpB"></div>`);
-    const draw = () => { $("#rpB", s).innerHTML = `<h3>Konversi rupiah lembur</h3><p class="sub">Estimasi = tarif per jam (sesuai jabatan) × jumlah jam lembur × kelipatan jam ke-n. Hanya Admin & Super Admin yang bisa mengubah.</p>
+    const draw = () => { $("#rpB", s).innerHTML = `<h3>Konversi rupiah lembur</h3><p class="sub">Estimasi = tarif per jam (sesuai jabatan) × jumlah jam lembur × kelipatan jam ke-n. <b>Harian Lepas (HL)</b>: tarif flat per jam, tanpa kelipatan. Hanya Admin & Super Admin yang bisa mengubah.</p>
       <p class="lbl-s">Tarif per jam (Rp) per jabatan</p><div class="rp-tarif">${jab.map(j => `<label class="fld"><span>${esc(j)}</span><input class="ctl" type="number" min="0" step="500" data-jab="${esc(j)}" value="${c.tarif[j] || ""}" placeholder="0"></label>`).join("")}</div>
-      <p class="lbl-s">Kelipatan hari kerja (Senin–Sabtu)</p>${tierRows("hk")}<button class="btn sm ghost" data-add="hk">${ic("plus", 16)}Tambah baris</button>
+      <p class="lbl-s">Anggota Harian Lepas (HL) — tarif flat</p><div class="chips hl-pick">${st.members.slice().sort((a, b) => a.surname.localeCompare(b.surname)).map(m => `<button class="chip-f ${c.lepas.includes(m.username) ? "on" : ""}" data-hlu="${esc(m.username)}">${esc(m.surname)}</button>`).join("")}</div>
+      <p class="lbl-s">Kelipatan hari kerja (Senin–Jumat)</p>${tierRows("hk")}<button class="btn sm ghost" data-add="hk">${ic("plus", 16)}Tambah baris</button>
+      <p class="lbl-s">Kelipatan hari Sabtu</p>${tierRows("sab")}<button class="btn sm ghost" data-add="sab">${ic("plus", 16)}Tambah baris</button>
       <p class="lbl-s">Kelipatan hari libur (Minggu tanpa libur pengganti)</p>${tierRows("hl")}<button class="btn sm ghost" data-add="hl">${ic("plus", 16)}Tambah baris</button>
       <div class="rem-cus" style="margin-top:12px"><p class="info-line" style="flex:1">Lembur Sabtu dihitung otomatis: Shift 1 = 2 jam (istirahat 11.30–12.30 bukan lembur), Shift 2/3 = 3 jam.</p><label class="fld"><span>Jam lembur per Minggu (lembur)</span><input class="ctl" type="number" min="0" step="0.5" id="rpM" value="${c.jamMin}"></label></div>
       <p class="hint" style="text-align:left">Lembur hari biasa memakai jam sebenarnya (Shift 1 awal/akhir, Shift 2 long 3 jam). Contoh kelipatan: jam ke-1 s.d. 1 × 1,5; jam ke-2 s.d. 24 × 2.</p><p class="err hide" id="rpE"></p>
@@ -1226,9 +1237,10 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
       const pull = () => { s.querySelectorAll("[data-jab]").forEach(i => { const v = Number(i.value); if (v > 0) c.tarif[i.dataset.jab] = v; else delete c.tarif[i.dataset.jab]; });
         s.querySelectorAll(".tr-row").forEach(r => { const t = c[r.dataset.k][+r.dataset.i]; r.querySelectorAll("[data-f]").forEach(i => t[i.dataset.f] = Number(i.value)); });
         c.jamMin = Number($("#rpM", s).value) || 0; };
+      s.querySelectorAll("[data-hlu]").forEach(b => b.onclick = () => { pull(); const u = b.dataset.hlu, i = c.lepas.indexOf(u); if (i >= 0) c.lepas.splice(i, 1); else c.lepas.push(u); draw(); });
       s.querySelectorAll("[data-add]").forEach(b => b.onclick = () => { pull(); const L = c[b.dataset.add], last = L[L.length - 1]; L.push({ dari: last ? last.sampai + 1 : 1, sampai: last ? last.sampai + 1 : 1, kali: 1 }); draw(); });
       s.querySelectorAll("[data-del]").forEach(b => b.onclick = () => { pull(); const [k, i] = b.dataset.del.split("|"); c[k].splice(+i, 1); draw(); });
-      $("#rpSv", s).onclick = async () => { pull(); const bad = ["hk", "hl"].some(k => c[k].some(t => !(t.dari >= 1 && t.sampai >= t.dari && t.kali > 0)));
+      $("#rpSv", s).onclick = async () => { pull(); const bad = ["hk", "sab", "hl"].some(k => c[k].some(t => !(t.dari >= 1 && t.sampai >= t.dari && t.kali > 0)));
         if (bad) { const e = $("#rpE", s); e.textContent = "Periksa baris kelipatan: jam ke- harus ≥ 1, 'sampai' ≥ 'dari', kelipatan > 0."; e.classList.remove("hide"); return; }
         try { st.settings = (await api("saveSettings", { values: { Rupiah: JSON.stringify(c) } })).settings; closeSheet(); toast("Konversi rupiah tersimpan."); if (st.tab === "mon") renderMon(); } catch (e) { toast(e.message); } };
     };
@@ -1248,7 +1260,7 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
     const daily = days.map(ds => { const o = { ds, wd: 0, sat: 0, sun: 0, min: 0 }; per.forEach(({ s }) => {
       ["wd", "sat", "sun"].forEach(k => s.L[k].forEach(it => { if (it.d === ds) { o[k]++; if (k === "wd") o.min += it.min || 0; } })); }); o.n = o.wd + o.sat + o.sun; return o; });
     const maxN = Math.max(1, ...daily.map(x => x.n)), elapsed = days.filter(d => d <= td).length;
-    per.forEach(x => x.rp = rupiahOf(x.m, x.s, rc)); const RP = per.reduce((n, x) => n + x.rp.rp, 0), noRate = [...new Set(per.filter(x => x.s.wd + x.s.sat + x.s.sun > 0 && !x.rp.rate).map(x => x.m.jabatan || "-"))];
+    per.forEach(x => x.rp = rupiahOf(x.m, x.s, rc)); const RP = per.reduce((n, x) => n + x.rp.rp, 0), noRate = [...new Set(per.filter(x => x.s.wd + x.s.sat + x.s.sun > 0 && !x.rp.rate).map(x => x.rp.hl ? HL_KEY : (x.m.jabatan || "-")))];
     const ranked = per.map(x => ({ ...x, tot: x.s.wd + x.s.sat + x.s.sun })).sort((a, b) => b.tot - a.tot || b.s.wdMin - a.s.wdMin || a.m.surname.localeCompare(b.m.surname));
     const maxR = Math.max(1, ...ranked.map(x => x.tot));
     // kekurangan orang 7 hari ke depan (operator: P3A ≥ 3, P3B ≥ 2 per shift)
@@ -2329,7 +2341,8 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
     sheet(`<h3>Panduan aplikasi Shift P3</h3><p class="sub">Versi ${APP_VERSION}. Panduan lengkap (PDF) bisa diminta ke Super Admin.</p>
       ${sec("1. Masuk & ganti password", `<ol class="steps"><li>Username = nama panggilan (contoh <b>katoni</b>).</li><li>Password awal diberikan Super Admin. Saat login pertama wajib membuat password baru (min. 6 karakter).</li><li>Lupa password: minta Super Admin menekan <b>Reset password</b>.</li><li>Belum punya akun: <b>Masuk sebagai tamu</b> › <b>Minta akun</b>.</li></ol>`, true)}
       ${sec("Dashboard (v0.4)", `<ol class="steps"><li>Kartu biru: ketuk <b>Shift 1/2/3</b> untuk melihat semua orang di shift itu, lengkap dengan jabatan, tim, dan jam. Ketuk <b>Off · Cuti</b> untuk daftar yang libur.</li><li><b>Geser kartu ke kiri/kanan</b> (atau tombol ‹ ›, atau ketuk tanggal di "7 hari ke depan") untuk melihat siapa yang masuk besok sampai 6 hari ke depan.</li><li>Tombol <b>Semua / P3A / P3B</b> memisahkan area. Titik kuning = P3A, oranye = P3B, biru = leader.</li><li>Kotak ringkasan periode (hari kerja, lembur hari biasa, overtime Sabtu, lembur Minggu, shift malam, off, cuti) bisa diketuk untuk melihat tanggal-tanggalnya; ketuk tanggal untuk membuka jadwal hari itu.</li></ol>`)}
-      ${sec("Baru di v1.1", `<ol class="steps"><li><b>Animasi loading retro</b> setiap sinkron data / pindah periode: montir memalu mesin, mesin hidup berasap saat selesai. Ketuk animasi untuk mengecilkannya.</li><li><b>Siluet pengajuan</b>: pengajuan yang menunggu tampil sebagai kotak bergaris putus-putus di posisi yang diminta (tanggal & shift tujuan).</li><li><b>Lihat di jadwal</b> dari kartu pengajuan membuka papan di tanggal itu dengan panel <b>Setujui / Tolak</b> di bawah, sehingga kondisi shift tetap terlihat. Siluet di papan juga bisa diketuk.</li><li><b>Lembur Sabtu</b>: pukul 11.30–12.30 adalah istirahat (bukan lembur) — Shift 1 lembur Sabtu dihitung 2 jam, Shift 2/3 3 jam.</li></ol>`, true)}
+      ${sec("Baru di v1.2", `<ol class="steps"><li><b>Foto akun sendiri</b>: buka menu Akun lalu ketuk foto/inisial untuk mengunggah foto.</li><li><b>Harian Lepas (HL)</b>: anggota HL (mis. Adit) memakai tarif lembur flat per jam tanpa kelipatan — diatur di Monitor › Konversi rupiah.</li><li><b>Kelipatan lembur</b> sekarang terpisah: Senin–Jumat, Sabtu, dan Minggu tanpa libur pengganti.</li></ol>`, true)}
+      ${sec("Baru di v1.1", `<ol class="steps"><li><b>Animasi loading retro</b> setiap sinkron data / pindah periode: montir memalu mesin, mesin hidup berasap saat selesai. Ketuk animasi untuk mengecilkannya.</li><li><b>Siluet pengajuan</b>: pengajuan yang menunggu tampil sebagai kotak bergaris putus-putus di posisi yang diminta (tanggal & shift tujuan).</li><li><b>Lihat di jadwal</b> dari kartu pengajuan membuka papan di tanggal itu dengan panel <b>Setujui / Tolak</b> di bawah, sehingga kondisi shift tetap terlihat. Siluet di papan juga bisa diketuk.</li><li><b>Lembur Sabtu</b>: pukul 11.30–12.30 adalah istirahat (bukan lembur) — Shift 1 lembur Sabtu dihitung 2 jam, Shift 2/3 3 jam.</li></ol>`)}
       ${sec("Baru di v1.0", `<ol class="steps"><li><b>Copy shift per minggu</b>: tombol di judul tiap minggu (bulanan › Mingguan) dan di deretan minggu (bulanan › Payroll).</li><li><b>Off sebagai tukaran Minggu pilihan</b> (Admin): ketuk nama di hari off › pilih "Off ini pengganti masuk hari Minggu" (mis. off 1 Des = tukaran Minggu 15 Nov).</li><li><b>Ekspor untuk payroll</b> (Excel/JPG/PDF bulanan): off permintaan tampil sebagai off biasa, cuti/ijin tampil sesuai posisi shift-nya, dan legenda hanya berisi yang dipakai di bulan itu. Tampilan di aplikasi tetap seperti biasa.</li><li><b>Foto akun</b>: Admin & Super Admin menambah/mengganti foto di menu Member.</li><li><b>Pengingat</b>: pilihan "Atur sendiri…" (jam + menit sebelum masuk) dan "Juga ingatkan pada jam tertentu" (mis. 05.00 di hari masuk atau malam sebelumnya). Setiap orang menyalakan/mematikan sendiri.</li><li><b>Rupiah lembur</b> di Monitor: Admin mengatur tarif per jam per jabatan dan kelipatan jam ke-n (hari kerja & hari libur).</li></ol>`)}
       ${sec("Baru di v0.9", `<ol class="steps"><li><b>Note / agenda per tanggal</b> (Admin): ketuk <b>+ note</b> di bawah tanggal pada papan mingguan/bulanan. Note tampil sebagai kotak kuning di atas kolom tanggal (tidak menutupi nama) dan di Dashboard.</li><li><b>Klik cepat di komputer</b> (Admin): <b>Ctrl + klik</b> nama = lembur sesuai harinya (Shift 1 lembur s/d 19.30, Shift 3 → Shift 2 long, Sabtu → overtime), <b>Shift + klik</b> = off, <b>Ctrl + Shift + klik</b> = cuti/ijin. Klik lagi dengan tombol yang sama = kembali masuk.</li><li><b>Copy shift</b> di jadwal bulanan: tombol di sebelah tulisan Area (P3A/P3B) atau "Copy shift" (semua). Salin hari → hari lain atau minggu → minggu lain.</li><li><b>Ubah tanggal libur pengganti</b>: ketuk nama di hari Minggu yang masuk (atau di hari off penggantinya) › "Ubah tanggal libur pengganti". Off pindah ke tanggal pilihan; off lama jadi masuk.</li><li><b>Submit final</b> juga ada di jadwal bulanan (tampilan Payroll dan Mingguan).</li></ol>`)}
       ${sec("Baru di v0.7", `<ol class="steps"><li><b>Zoom</b> papan bulanan/mingguan/harian: tombol − 100% +, cubit dua jari, atau Ctrl + scroll di komputer.</li><li>Setelah mengisi/mengubah jadwal, tampilan <b>tetap di posisi terakhir</b> (tidak kembali ke kiri).</li><li>Kartu pengajuan dan notifikasi punya tombol <b>Lihat di jadwal</b> → langsung ke hari itu dan nama disorot.</li><li><b>Tukar off</b>: pindahkan hari off ke tanggal lain (boleh ke periode sebelum/sesudah). Batas per periode diatur Admin di Request › Persetujuan.</li><li><b>Pengingat shift</b> (Akun › Pengingat shift &amp; notifikasi HP): nyalakan/matikan dan atur berapa lama sebelum jam masuk. Aplikasi Android menampilkannya di layar notifikasi HP walau ditutup; iPhone pakai <b>Tambahkan ke kalender</b>.</li><li><b>Kalender Indonesia</b>: libur nasional &amp; cuti bersama (SKB 3 Menteri 2026–2027) berwarna merah. Dashboard menampilkan <b>Hari kerja kalender</b> periode 20–19 (tanpa Minggu &amp; tanggal merah) dan <b>Masuk tanggal merah</b>.</li><li><b>Lembur dalam jam</b>: Shift 1 lembur awal mulai 05.30 dan/atau lembur akhir mulai 16.00 s.d. maks 01.00 (istirahat 17.30–18.30 tidak dihitung). Shift 3 yang masuk 19.30 menjadi <b>Shift 2 long</b> (19.30–07.30, lembur 3 jam).</li></ol>`)}
@@ -2348,7 +2361,7 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
   function renderAkun() {
     const m = st.user, adm = lvl() >= 2;
     $("#pg").innerHTML = head("Akun") + `
-      <div class="card prof"><div class="ava ${(st.byU[m.username] || m).foto ? "ph" : ""}">${avaIn(st.byU[m.username] || m)}</div><h2>${esc(m.surname)}</h2><p>${esc(m.nama)}</p>
+      <div class="card prof"><label class="ava ava-up ${(st.byU[m.username] || m).foto ? "ph" : ""}" title="Ketuk untuk mengganti foto">${avaIn(st.byU[m.username] || m)}<span class="ava-cam">${ic("upload", 14)}</span><input type="file" accept="image/*" data-phu="${esc(m.username)}" hidden></label><p class="hint" style="margin:-4px 0 8px">Ketuk foto untuk ${(st.byU[m.username] || m).foto ? "mengganti" : "menambah"} foto${(st.byU[m.username] || m).foto ? ` · <button class="lnk" data-phd="${esc(m.username)}">Hapus</button>` : ""}</p><h2>${esc(m.surname)}</h2><p>${esc(m.nama)}</p>
         <dl class="kv"><dt>Username</dt><dd>${esc(m.username)}</dd><dt>No. Reg</dt><dd>${esc(m.noReg)}</dd><dt>Jabatan</dt><dd>${esc(m.jabatan)}</dd><dt>Bagian</dt><dd>${esc(m.bagian)}</dd><dt>Area</dt><dd>${esc(m.area)}</dd><dt>Otoritas</dt><dd><span class="pill ${ROLE_CLS[m.otoritas]}">${esc(m.otoritas)}</span></dd></dl></div>
       <div class="sec-h"><h2>Pengaturan</h2></div>
       <div class="menu-l">
@@ -2365,6 +2378,7 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
       </div>
       <p class="hint">Shift Maintenance P3 · versi ${APP_VERSION} · PT. Indospring Tbk</p>`;
     bindHead();
+    bindPhoto($("#pg .prof"), () => { if (st.tab === "akun") renderAkun(); });
     $("#aPw").onclick = () => showChangePw(false);
     $("#aNt").onclick = notifSheet; $("#aGuide").onclick = guideSheet; $("#aRem").onclick = reminderSheet;
     $("#aOut").onclick = async () => { if (await confirmBox("Keluar dari aplikasi?", "Anda perlu login lagi untuk membuka jadwal.", "Keluar")) logout(); };
