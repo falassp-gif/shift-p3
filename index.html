@@ -331,6 +331,7 @@ table.board.month{font-size:12px}
 details.gd>summary{transition:color .2s}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important}}
 /* tamu */
+.btn-req{margin-top:0;color:var(--blue, #2a78d6)}.btn-req b{margin-left:4px}
 .btn-guest{width:100%;display:flex;align-items:center;justify-content:center;gap:8px;border:0;background:transparent;color:var(--ink-2);border-radius:16px;min-height:46px;font-weight:700;margin-top:6px}
 .btn-guest small{font-weight:500;color:var(--ink-3)}
 .guest-pill{background:#fff2cc;color:#9a5d00;font-weight:800}
@@ -778,7 +779,7 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
   window.addEventListener("appinstalled", () => { installEvt = null; toast("Aplikasi Shift P3 terpasang di HP."); });
   const isStandalone = () => window.matchMedia && window.matchMedia("(display-mode: standalone)").matches || navigator.standalone;
   async function doInstall() { if (!installEvt) return installHelp(); installEvt.prompt(); try { await installEvt.userChoice; } catch (e) { } installEvt = null; }
-  const APP_VERSION = "1.2";
+  const APP_VERSION = "1.3";
   // versi baru (aplikasi terinstal): tampilkan ajakan memperbarui
   function showUpdateBar(apply) {
     if (document.getElementById("updBar")) return;
@@ -1017,6 +1018,7 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
         <label class="fld"><span>Password</span><div class="inp">${ic("lock")}<input id="lp" type="password" autocomplete="current-password" placeholder="Masukkan password"><button type="button" id="eye" aria-label="Tampilkan password">${ic("eye")}</button></div></label>
         <button class="btn-main" id="lb">Masuk ${ic("arrow", 20)}</button>
         <button type="button" class="btn-guest" id="guestBtn">${ic("eye", 18)} Masuk sebagai tamu <small>(hanya melihat)</small></button>
+        ${mode() === "demo" ? "" : `<button type="button" class="btn-guest btn-req" id="reqBtn">${ic("user", 18)} Belum punya akun? <b>Minta akun</b></button>`}
         ${!isStandalone() && !IS_GAS ? `<button type="button" class="btn-inst ${installEvt ? "" : "hide"}" id="instBtn">${ic("download", 18)} Instal aplikasi di HP ini</button>` : ""}
         ${mode() === "demo" ? `<p class="hint">Mode demo · coba <b>alfan</b>/Alfan123 (Super Admin), <b>widi</b>/Widi123 (Admin), <b>katoni</b>/Katoni123 (Member)</p>` : `<p class="hint">Username = nama panggilan. Lupa password? Hubungi Super Admin.</p>`}
       </form>
@@ -1025,6 +1027,7 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
     $("#mp").onclick = () => { if (mode() !== "gas" && !(mode() === "http" && DEF_SERVER)) serverSheet(); };
     if ($("#instBtn")) $("#instBtn").onclick = doInstall;
     $("#guestBtn").onclick = enterGuest;
+    if ($("#reqBtn")) $("#reqBtn").onclick = reqSheet;
     $("#lf").onsubmit = async e => {
       e.preventDefault(); const u = $("#lu").value.trim(), p = $("#lp").value;
       if (!u || !p) return showLogin("Isi username dan password.");
@@ -1034,6 +1037,28 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
         st.token = r.token; st.user = r.user; LS.set("ms3.token", r.token); LS.set("ms3.lastUser", u);
         if (r.user.wajibGanti) showChangePw(true); else enterApp();
       } catch (er) { showLogin(er.message); $("#lu").value = u; }
+    };
+  }
+  // minta akun langsung dari halaman masuk (tanpa mode tamu)
+  function reqSheet() {
+    const s = sheet(`<h3>Minta akun</h3><p class="sub">Permintaan dikirim ke <b>Super Admin</b>. Setelah akun dibuat, username dan password dikirim ke nomor telepon Anda. Akun yang sama dipakai di aplikasi Shift dan Maintenance Dashboard.</p>
+      <form id="rqf" novalidate>
+        <label class="fld"><span>Nama lengkap</span><input class="ctl" id="rn" maxlength="80" autocomplete="name" required></label>
+        <label class="fld"><span>No. registrasi karyawan</span><input class="ctl" id="rr" maxlength="30" placeholder="Contoh: SI3155" required></label>
+        <label class="fld"><span>No. telepon / WhatsApp</span><input class="ctl" id="rt" type="tel" inputmode="tel" maxlength="16" autocomplete="tel" placeholder="08xxxxxxxxxx" required></label>
+        <label class="fld"><span>Catatan (opsional)</span><textarea class="ctl" id="rc" maxlength="200" placeholder="Contoh: operator baru P3A"></textarea></label>
+        <p class="err hide" id="re" role="alert"></p>
+        <div class="sheet-acts"><button type="button" class="btn ghost" data-close>Batal</button><button class="btn pri" id="rs">Kirim permintaan</button></div>
+      </form>`);
+    const f = $("#rqf", s), er = $("#re", s), fail = m => { er.textContent = m; er.classList.remove("hide"); };
+    f.onsubmit = async e => {
+      e.preventDefault(); er.classList.add("hide");
+      const v = { nama: $("#rn", s).value.trim(), noReg: $("#rr", s).value.trim(), telepon: $("#rt", s).value.trim(), catatan: $("#rc", s).value.trim(), token: null };
+      if (v.nama.length < 3) return fail("Nama wajib diisi."); if (v.noReg.length < 3) return fail("No. registrasi wajib diisi.");
+      if (!/^\+?\d{9,15}$/.test(v.telepon.replace(/[\s-]/g, ""))) return fail("No. telepon tidak valid.");
+      $("#rs", s).disabled = true;
+      try { await api("requestAccount", v); s.innerHTML = `<div class="grab"></div><div class="done-card" style="text-align:center;padding:8px 0 4px"><div class="done-ic">${ic("check", 34)}</div><h2>Permintaan terkirim</h2><p>Super Admin akan membuatkan akun untuk <b>${esc(v.nama)}</b> dan mengirim info login ke <b>${esc(v.telepon)}</b>.</p><div class="sheet-acts"><button class="btn pri" data-close>Selesai</button></div></div>`; }
+      catch (x) { fail(x.message); $("#rs", s).disabled = false; }
     };
   }
   function showChangePw(forced) {
