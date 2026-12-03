@@ -779,7 +779,7 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
   window.addEventListener("appinstalled", () => { installEvt = null; toast("Aplikasi Shift P3 terpasang di HP."); });
   const isStandalone = () => window.matchMedia && window.matchMedia("(display-mode: standalone)").matches || navigator.standalone;
   async function doInstall() { if (!installEvt) return installHelp(); installEvt.prompt(); try { await installEvt.userChoice; } catch (e) { } installEvt = null; }
-  const APP_VERSION = "1.4";
+  const APP_VERSION = "1.5";
   // versi baru (aplikasi terinstal): tampilkan ajakan memperbarui
   function showUpdateBar(apply) {
     if (document.getElementById("updBar")) return;
@@ -2225,10 +2225,12 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
   let fullMembers = null, accReqs = null;
   async function renderMember() {
     const sa = lvl() >= 3;
-    if (sa && !fullMembers) { try { fullMembers = (await api("members")).rows; } catch (e) { toast(e.message); fullMembers = []; } }
+    if (sa && !fullMembers) { try { fullMembers = (await api("members", { all: true })).rows; } catch (e) { toast(e.message); fullMembers = []; } }
     if (sa && !accReqs) { try { accReqs = (await api("accountRequests")).rows; } catch (e) { accReqs = []; } }
     const pendAcc = sa ? (accReqs || []).filter(r => r.Status === "Menunggu") : [];
-    const list = (sa ? fullMembers : st.members).slice();
+    const isS = m => /shift/i.test(m.akses || "Shift"), dashN = sa ? fullMembers.filter(m => !isS(m)).length : 0;
+    if (!dashN) st.showDash = false;
+    const list = (sa ? fullMembers.filter(m => st.showDash ? !isS(m) : isS(m)) : st.members).slice();
     const roles = ["Semua", "Super Admin", "Admin", "Member"];
     const q = st.q.toLowerCase(), f = st.mfilter;
     const shown = list.filter(m => (f === "Semua" || m.otoritas === f) && (!q || [m.surname, m.nama, m.noReg, m.jabatan].join(" ").toLowerCase().includes(q)))
@@ -2236,15 +2238,16 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
     $("#pg").innerHTML = head("Member") + `
       <div class="search">${ic("search", 20)}<input id="mq" placeholder="Cari nama, No. Reg, jabatan" value="${esc(st.q)}" aria-label="Cari member"></div>
       <div class="chips">${roles.map(r => `<button class="chip-f ${f === r ? "on" : ""}" data-f="${r}">${r}${r !== "Semua" ? ` · ${list.filter(m => m.otoritas === r).length}` : ""}</button>`).join("")}</div>
-      ${sa || lvl() >= 2 ? `<div class="tools">${sa ? `<button class="btn pri sm" id="madd">${ic("plus", 18)}Tambah member</button><button class="btn sm" id="mimp">${ic("upload", 18)}Impor Excel</button>` : ""}<button class="btn sm" id="msat">${ic("users", 18)}Sabtu leader</button></div>` : `<div style="height:10px"></div>`}
+      ${sa || lvl() >= 2 ? `<div class="tools">${sa ? `<button class="btn pri sm" id="madd">${ic("plus", 18)}Tambah member</button><button class="btn sm" id="mimp">${ic("upload", 18)}Impor Excel</button>` : ""}<button class="btn sm" id="msat">${ic("users", 18)}Sabtu leader</button>${dashN ? `<button class="btn sm ${st.showDash ? "pri" : ""}" id="mdash" title="Akun yang hanya punya akses Maintenance Dashboard (tidak masuk jadwal shift)">${ic("eye", 18)}${st.showDash ? "Kembali ke member Shift" : `Akun Dashboard saja · ${dashN}`}</button>` : ""}</div>` : `<div style="height:10px"></div>`}
       ${pendAcc.length ? `<div class="sec-h" style="margin-top:6px"><h2>Permintaan akun</h2><small>${pendAcc.length} menunggu</small></div><div class="list">${pendAcc.map(r => `<div class="req"><div class="top"><b>${esc(r.Nama)}</b><span class="pill wait">Menunggu</span></div><p>No. Reg <b>${esc(r.NoReg)}</b> · telp <a href="https://wa.me/${waNum(r.Telepon)}" target="_blank" rel="noopener">${esc(r.Telepon)}</a>${r.Catatan ? `<br>“${esc(r.Catatan)}”` : ""}<br><span style="color:var(--ink-3)">${esc(r.Waktu)}</span></p><div class="acts"><button class="btn no" data-arno="${r.ID}">${ic("x", 18)}Tolak</button><button class="btn ok" data-aryes="${r.ID}">${ic("plus", 18)}Buat akun</button></div></div>`).join("")}</div>` : ""}
-      <div class="sec-h" style="margin-top:6px"><h2>${shown.length} member</h2><small>Maintenance &amp; Tooling P3</small></div>
-      <div class="list">${shown.map(m => `<button class="row-card" data-mu="${m.username}"><span class="ava ${m.foto ? "ph" : ""}">${avaIn(m)}</span><span class="tx"><b>${esc(m.surname)}</b><small>${esc(m.jabatan)} · ${esc(m.noReg)} · ${esc(m.area)}${m.payroll ? " · payroll " + esc(m.payroll) : ""}${isLeader(m) ? ` · Sabtu: ${isGrup(st.byU[m.username] || m) ? "Grup " + esc((st.byU[m.username] || m).grupSabtu) : "Normal"}` : ""}</small></span>${m.aktif === false ? `<span class="pill off">Nonaktif</span>` : `<span class="pill ${ROLE_CLS[m.otoritas] || "mb"}">${esc(m.otoritas)}</span>`}</button>`).join("") || `<div class="empty">Tidak ada member yang cocok.</div>`}</div>`;
+      <div class="sec-h" style="margin-top:6px"><h2>${shown.length} ${st.showDash ? "akun Dashboard" : "member"}</h2><small>${st.showDash ? "Tidak tampil di jadwal shift" : "Maintenance &amp; Tooling P3"}</small></div>
+      <div class="list">${shown.map(m => `<button class="row-card" data-mu="${m.username}"><span class="ava ${m.foto ? "ph" : ""}">${avaIn(m)}</span><span class="tx"><b>${esc(m.surname)}</b><small>${!isS(m) ? `${esc(m.departemen || "-")} · ` : ""}${esc(m.jabatan)} · ${esc(m.noReg)} · ${esc(m.area)}${m.payroll ? " · payroll " + esc(m.payroll) : ""}${isLeader(m) ? ` · Sabtu: ${isGrup(st.byU[m.username] || m) ? "Grup " + esc((st.byU[m.username] || m).grupSabtu) : "Normal"}` : ""}</small></span>${m.aktif === false ? `<span class="pill off">Nonaktif</span>` : `<span class="pill ${ROLE_CLS[m.otoritas] || "mb"}">${esc(m.otoritas)}</span>`}</button>`).join("") || `<div class="empty">Tidak ada member yang cocok.</div>`}</div>`;
     bindHead();
     const pg = $("#pg");
     $("#mq").oninput = e => { st.q = e.target.value; const pos = e.target.selectionStart; renderMember().then(() => { const i = $("#mq"); i.focus(); i.setSelectionRange(pos, pos); }); };
     pg.querySelectorAll("[data-f]").forEach(b => b.onclick = () => { st.mfilter = b.dataset.f; renderMember(); });
     if ($("#msat")) $("#msat").onclick = satModeSheet;
+    if ($("#mdash")) $("#mdash").onclick = () => { st.showDash = !st.showDash; renderMember(); };
     pg.querySelectorAll("[data-mu]").forEach(b => b.onclick = () => memberSheet(list.find(m => m.username === b.dataset.mu)));
     if ($("#madd")) $("#madd").onclick = () => memberSheet(null);
     if ($("#mimp")) $("#mimp").onclick = importMembersXlsx;
@@ -2274,7 +2277,7 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
     const sel = (id, l, v, opts) => `<label class="fld"><span>${l}</span><select class="ctl" id="${id}">${opts.map(o => { const [k, t] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(k)}" ${k === v ? "selected" : ""}>${esc(t)}</option>`; }).join("")}</select></label>`;
     const s = sheet(`${m ? `<div class="ph-top"><span class="ava ${m.foto ? "ph" : ""}">${avaIn(m)}</span>${photoBlock(m)}</div>` : ""}<h3>${m ? "Ubah member" : "Tambah member"}</h3><p class="sub">${m ? `Username: <b>${esc(m.username)}</b>${m.wajibGanti ? " · belum ganti password awal" : ""}` : "Username = nama panggilan (Surname). Password awal = Surname123."}</p>
       <form id="mf">${fld("fs", "Surname / nama panggilan (username)", x.surname)}${fld("fn", "Nama lengkap", x.nama)}${fld("fr", "No. Reg (KODE di payroll)", x.noReg)}${fld("fj", "Jabatan", x.jabatan)}
-      ${sel("fo", "Otoritas", x.otoritas, ["Super Admin", "Admin", "Member"])}${fld("fb", "Bagian", x.bagian)}${fld("fa", "Area", x.area)}${fld("fdp", "Departemen", x.departemen || "Maintenance")}
+      ${sel("fo", "Otoritas", x.otoritas, ["Super Admin", "Admin", "Member"])}${fld("fb", "Bagian", x.bagian)}${fld("fa", "Area", x.area)}<label class="fld"><span>Departemen</span><input class="ctl" id="fdp" type="text" value="${esc(x.departemen || "")}" placeholder="kosong = Maintenance" list="depL"></label><datalist id="depL"><option>Maintenance</option><option>Tooling</option><option>Produksi</option><option>Manufakturing</option><option>Operation</option><option>PPIC</option><option>QA / QC</option><option>Engineering</option></datalist>
       <p class="lbl-s">Akses aplikasi</p>
       <label class="chk"><input type="checkbox" id="fas" ${/shift/i.test(x.akses || "Shift") ? "checked" : ""}> Aplikasi Shift Maintenance (masuk jadwal shift)</label>
       <label class="chk"><input type="checkbox" id="fad" ${/dashboard/i.test(x.akses || "Dashboard") ? "checked" : ""}> Maintenance Dashboard</label>
@@ -2294,6 +2297,7 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
         payroll: $("#fp", s).value, urutPayroll: $("#fpu", s).value, namaPayroll: $("#fpn", s).value.trim(), aktif: $("#fx", s).checked,
         departemen: $("#fdp", s).value.trim(), akses: [$("#fas", s).checked ? "Shift" : "", $("#fad", s).checked ? "Dashboard" : ""].filter(Boolean).join(",") };
       if (!member.akses) return fail("Pilih minimal satu akses aplikasi.");
+      if (!/shift/i.test(member.akses) && /^(maintenance)?$/i.test(member.departemen) && !(await confirmBox("Departemen masih Maintenance?", member.surname + " hanya akses Dashboard tetapi departemennya " + (member.departemen || "kosong (= Maintenance)") + ", jadi di Dashboard bisa mengubah data. Jika bukan orang Maintenance, isi departemen aslinya dulu.", "Tetap simpan"))) return;
       if (m && /shift/i.test(m.akses || "Shift") && !/shift/i.test(member.akses) && !(await confirmBox("Keluarkan dari aplikasi Shift?", member.surname + " tidak lagi tampil di jadwal shift dan tidak bisa masuk aplikasi Shift. Akun tetap bisa dipakai di Maintenance Dashboard.", "Ya, keluarkan"))) return;
       if (m && m.username === meU() && member.otoritas !== "Super Admin" && !(await confirmBox("Turunkan otoritas Anda sendiri?", "Anda tidak akan bisa mengelola member lagi.", "Ya, ubah"))) return;
       try { const r = await api("saveMember", { member, original: m ? m.username : null }); fullMembers = null; await loadRange(st.range[0], st.range[1], true); if (m && m.username === meU()) st.user = (await api("me")).user; closeSheet(true); render();
