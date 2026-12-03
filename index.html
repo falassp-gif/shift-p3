@@ -779,7 +779,7 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
   window.addEventListener("appinstalled", () => { installEvt = null; toast("Aplikasi Shift P3 terpasang di HP."); });
   const isStandalone = () => window.matchMedia && window.matchMedia("(display-mode: standalone)").matches || navigator.standalone;
   async function doInstall() { if (!installEvt) return installHelp(); installEvt.prompt(); try { await installEvt.userChoice; } catch (e) { } installEvt = null; }
-  const APP_VERSION = "1.3";
+  const APP_VERSION = "1.4";
   // versi baru (aplikasi terinstal): tampilkan ajakan memperbarui
   function showUpdateBar(apply) {
     if (document.getElementById("updBar")) return;
@@ -2269,12 +2269,15 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
         <div class="sheet-acts"><button class="btn ghost" data-close>Tutup</button></div>`);
       bindPhoto(s0, () => { closeSheet(); render(); memberSheet(st.byU[m.username] || m); }); return s0;
     }
-    const x = m || Object.assign({ surname: "", nama: "", noReg: "", jabatan: "Operator", otoritas: "Member", bagian: "Maintenance", area: "Plant 3A", tim: "BD", kode: "E", payroll: "3A", urutPayroll: 99, namaPayroll: "", aktif: true }, prefill || {});
+    const x = m || Object.assign({ surname: "", nama: "", noReg: "", jabatan: "Operator", otoritas: "Member", bagian: "Maintenance", area: "Plant 3A", tim: "BD", kode: "E", payroll: "3A", urutPayroll: 99, namaPayroll: "", aktif: true, departemen: "Maintenance", akses: "Shift,Dashboard" }, prefill || {});
     const fld = (id, l, v, t = "text") => `<label class="fld"><span>${l}</span><input class="ctl" id="${id}" type="${t}" value="${esc(v)}"></label>`;
     const sel = (id, l, v, opts) => `<label class="fld"><span>${l}</span><select class="ctl" id="${id}">${opts.map(o => { const [k, t] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(k)}" ${k === v ? "selected" : ""}>${esc(t)}</option>`; }).join("")}</select></label>`;
     const s = sheet(`${m ? `<div class="ph-top"><span class="ava ${m.foto ? "ph" : ""}">${avaIn(m)}</span>${photoBlock(m)}</div>` : ""}<h3>${m ? "Ubah member" : "Tambah member"}</h3><p class="sub">${m ? `Username: <b>${esc(m.username)}</b>${m.wajibGanti ? " · belum ganti password awal" : ""}` : "Username = nama panggilan (Surname). Password awal = Surname123."}</p>
       <form id="mf">${fld("fs", "Surname / nama panggilan (username)", x.surname)}${fld("fn", "Nama lengkap", x.nama)}${fld("fr", "No. Reg (KODE di payroll)", x.noReg)}${fld("fj", "Jabatan", x.jabatan)}
-      ${sel("fo", "Otoritas", x.otoritas, ["Super Admin", "Admin", "Member"])}${fld("fb", "Bagian", x.bagian)}${fld("fa", "Area", x.area)}
+      ${sel("fo", "Otoritas", x.otoritas, ["Super Admin", "Admin", "Member"])}${fld("fb", "Bagian", x.bagian)}${fld("fa", "Area", x.area)}${fld("fdp", "Departemen", x.departemen || "Maintenance")}
+      <p class="lbl-s">Akses aplikasi</p>
+      <label class="chk"><input type="checkbox" id="fas" ${/shift/i.test(x.akses || "Shift") ? "checked" : ""}> Aplikasi Shift Maintenance (masuk jadwal shift)</label>
+      <label class="chk"><input type="checkbox" id="fad" ${/dashboard/i.test(x.akses || "Dashboard") ? "checked" : ""}> Maintenance Dashboard</label>
       ${sel("ft", "Tim di jadwal", x.tim || "LAIN", TEAMS.map(t => [t.id, t.id === "AM" ? "Assistant Manager" : t.id === "LAIN" ? "Lainnya" : t.title === "P3B" ? "P3B" : cap(t.title.toLowerCase())]))}
       ${sel("fk", "Kode di jadwal", x.kode || "E", KODE.map(k => [k, { M: "M — Mekanik", E: "E — Elektrik", T: "T — Tooling", SL: "SL — Shift Leader", AM: "AM — Assistant Manager", G: "G — Gudang", A: "A — Admin" }[k]]))}
       <p class="lbl-s">Payroll</p>
@@ -2288,7 +2291,10 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
     $("#mf", s).onsubmit = async e => {
       e.preventDefault();
       const member = { surname: $("#fs", s).value.trim(), nama: $("#fn", s).value.trim(), noReg: $("#fr", s).value.trim(), jabatan: $("#fj", s).value.trim(), otoritas: $("#fo", s).value, bagian: $("#fb", s).value.trim(), area: $("#fa", s).value.trim(), tim: $("#ft", s).value === "LAIN" ? "" : $("#ft", s).value, kode: $("#fk", s).value,
-        payroll: $("#fp", s).value, urutPayroll: $("#fpu", s).value, namaPayroll: $("#fpn", s).value.trim(), aktif: $("#fx", s).checked };
+        payroll: $("#fp", s).value, urutPayroll: $("#fpu", s).value, namaPayroll: $("#fpn", s).value.trim(), aktif: $("#fx", s).checked,
+        departemen: $("#fdp", s).value.trim(), akses: [$("#fas", s).checked ? "Shift" : "", $("#fad", s).checked ? "Dashboard" : ""].filter(Boolean).join(",") };
+      if (!member.akses) return fail("Pilih minimal satu akses aplikasi.");
+      if (m && /shift/i.test(m.akses || "Shift") && !/shift/i.test(member.akses) && !(await confirmBox("Keluarkan dari aplikasi Shift?", member.surname + " tidak lagi tampil di jadwal shift dan tidak bisa masuk aplikasi Shift. Akun tetap bisa dipakai di Maintenance Dashboard.", "Ya, keluarkan"))) return;
       if (m && m.username === meU() && member.otoritas !== "Super Admin" && !(await confirmBox("Turunkan otoritas Anda sendiri?", "Anda tidak akan bisa mengelola member lagi.", "Ya, ubah"))) return;
       try { const r = await api("saveMember", { member, original: m ? m.username : null }); fullMembers = null; await loadRange(st.range[0], st.range[1], true); if (m && m.username === meU()) st.user = (await api("me")).user; closeSheet(true); render();
         if (onSaved) return onSaved(member, r);
