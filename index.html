@@ -569,6 +569,37 @@ th.dh .agn{max-width:100%}
 .cb-list label small{color:var(--ink-3);display:block}
 .cb-list input{width:20px;height:20px}
 .kontrak-end{color:#c92a2a;font-weight:700}
+/* v1.8 */
+.mg{flex-wrap:wrap} .mg .mg-a{display:flex;gap:6px;flex-wrap:wrap;width:100%;padding-left:46px}
+td.c.gap-flash{animation:gapf 1s ease-in-out 3;outline:2px solid #e8590c;outline-offset:-2px}
+@keyframes gapf{50%{background:#fff1e6}}
+.clr-days{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:4px 0}
+.clr-d{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:6px 0;font:inherit;color:inherit;display:flex;flex-direction:column;align-items:center;cursor:pointer}
+.clr-d small{font-size:10.5px;color:var(--ink-3)} .clr-d b{font-size:15px} .clr-d.red b{color:#c92a2a}
+.clr-d.on{background:#c92a2a;border-color:#c92a2a;color:#fff} .clr-d.on small,.clr-d.on b{color:#fff}
+.clr-rng{font-size:13px;margin:2px 0 6px}
+.btn.danger{background:#c92a2a;color:#fff;border-color:#c92a2a}
+.undo-l .ug{border:1px solid var(--line);border-radius:14px;padding:8px 10px;margin-bottom:8px;background:var(--card)}
+.undo-l .ug.done{opacity:.55} .undo-l .ug-h{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12.5px;margin-bottom:4px}
+.undo-l .logr{font-size:12.5px;padding:3px 0} .muted{color:var(--ink-3)}
+.att-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap} .att-th{width:56px;height:56px;object-fit:cover;border-radius:10px;border:1px solid var(--line)}
+.me-pick{display:flex;align-items:flex-end;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.seq{display:grid;grid-template-columns:repeat(auto-fill,minmax(38px,1fr));gap:4px;margin:4px 0 10px}
+.seq .sq{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10.5px;color:var(--ink-3)} .seq .sq.red small{color:#c92a2a;font-weight:700}
+.seq .code{min-width:34px;text-align:center}
+td.mc.hsw{box-shadow:inset 0 0 0 2px var(--hc);position:relative} td.mc .hs-t{position:absolute;top:0;right:1px;font-size:8px;color:var(--hc);line-height:1}
+th.mw.hsh{box-shadow:inset 0 -3px 0 var(--hc)} th.mw .hs-hb{display:block;font-size:9px;color:var(--hc);line-height:1}
+.hs-notes{margin:10px 0}
+.hsn{border-left:4px solid var(--hc);background:var(--card);border-radius:10px;padding:8px 10px;margin:6px 0;font-size:12.5px;display:flex;flex-direction:column;gap:2px}
+.hsn b{display:flex;align-items:center;gap:6px} .hsn b i{width:10px;height:10px;border-radius:50%;background:var(--hc);display:inline-block}
+.chips.clr-g{flex-wrap:wrap;overflow:visible}
+.lg-f{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:6px} .lg-f .fld{margin:0} .lg-d{display:flex;gap:6px} .lg-d input{min-width:0;flex:1}
+.lg-t{display:flex;flex-direction:column;gap:6px;max-height:55vh;overflow:auto}
+.lg-r{display:flex;gap:10px;text-align:left;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:8px 10px;font:inherit;color:inherit;cursor:pointer;width:100%}
+.lg-r:hover{border-color:var(--blue,#2b4ea7)} .lg-r.undone{opacity:.55}
+.lg-w{display:flex;flex-direction:column;min-width:84px;font-size:12px} .lg-w b{font-size:12.5px} .lg-w small{color:var(--ink-3)}
+.lg-m{display:flex;flex-direction:column;gap:1px;font-size:13px;flex:1} .lg-m i{font-style:normal;color:var(--ink-3)} .lg-m small{color:var(--ink-2);font-size:12px}
+.mon-lg{padding:6px;display:flex;flex-direction:column;gap:6px}
 
 </style>
 </head>
@@ -727,8 +758,11 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
   const satOtMinutes = a => a && a.s === 1 ? 120 : 180;
   const fmtJam = min => { const h = min / 60; return (Number.isInteger(h) ? h : h.toFixed(1).replace(".", ",")) + " jam"; };
   const isLong2 = a => a && a.st === "L" && a.s === 3;
+  // hari masuk yang ditukar dengan hari off: berlaku aturan (jam, lembur, payroll) hari off-nya
+  function ruleDay(ds, u) { if (!u || typeof A !== "function") return ds; const a = A(ds, u); if (!a || a.st === "O" || a.st === "C") return ds;
+    const p = pairedOff(ds, u) || (isRed(ds) ? compOff(ds, u) : null); return p || ds; }
   function hours(ds, a, m) {
-    if (!a) return "";
+    if (!a) return ""; ds = ruleDay(ds, m && m.username);
     if (dow(parse(ds)) !== 5 && (a.st === "L" || a.st === "P")) {
       if (a.s === 3) return "19.30–07.30 (Shift 2 long · istirahat 23.30–00.30 & 03.30–04.30)";
       if (a.s === 1) { const o = otOf(a); return `${o.e ? "lembur " + o.e + "–07.30 + " : ""}07.30–15.30${o.x ? " + lembur 16.00–" + o.x + (tMin(o.x) > 1050 || tMin(o.x) < 420 ? " (istirahat 17.30–18.30)" : "") : ""}`; }
@@ -754,7 +788,7 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
   // kode payroll satu sel: angka shift / ● + warna
   function payCode(ds, a, m) {
     if (!a) return { v: "", f: null };
-    const w = dow(parse(ds));
+    const w = dow(parse(ruleDay(ds, m && m.username)));
     if (a.st === "O") return { v: "●", f: a.rq ? PAY.req : null };
     if (a.st === "C") return { v: "C", f: PAY.cuti };
     if (a.s === 4) return { v: 4, f: PAY.s4 };
@@ -801,18 +835,18 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
   window.addEventListener("appinstalled", () => { installEvt = null; toast("Aplikasi Shift P3 terpasang di HP."); });
   const isStandalone = () => window.matchMedia && window.matchMedia("(display-mode: standalone)").matches || navigator.standalone;
   async function doInstall() { if (!installEvt) return installHelp(); installEvt.prompt(); try { await installEvt.userChoice; } catch (e) { } installEvt = null; }
-  const APP_VERSION = "1.7";
-  // versi baru (aplikasi terinstal): tampilkan ajakan memperbarui
-  function showUpdateBar(apply) {
-    if (document.getElementById("updBar")) return;
-    const b = document.createElement("div"); b.id = "updBar"; b.className = "upd-bar"; b.setAttribute("role", "alert");
-    b.innerHTML = `<span><b>Versi baru aplikasi tersedia</b><small>Perbarui supaya fitur dan aturan selalu yang terbaru.</small></span><button id="updGo">Perbarui</button>`;
-    document.body.appendChild(b); requestAnimationFrame(() => b.classList.add("in"));
-    b.querySelector("#updGo").onclick = () => { b.querySelector("#updGo").textContent = "Memperbarui…"; apply(); setTimeout(() => location.reload(), 2500); };
+  const APP_VERSION = "1.8";
+  // versi baru (aplikasi terinstal): diperbarui otomatis tanpa tombol — menunggu sampai tidak ada formulir / jendela yang terbuka
+  function appBusy() { const a = document.activeElement; return !!document.querySelector(".sheet, .dnd-ghost") || !!(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && !a.closest(".login")); }
+  function autoUpdate(apply) {
+    if (autoUpdate.on) return; autoUpdate.on = 1;
+    const go = () => { if (appBusy()) return setTimeout(go, 2000); try { sessionStorage.setItem("ms3.updated", "1"); } catch (e) { } apply(); setTimeout(() => location.reload(), 2500); };
+    go();
   }
+  try { if (sessionStorage.getItem("ms3.updated")) { sessionStorage.removeItem("ms3.updated"); setTimeout(() => toast(`Aplikasi diperbarui ke versi ${APP_VERSION}.`), 1200); } } catch (e) { }
   if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost") && !IS_GAS && !/script\.google/.test(location.host)) window.addEventListener("load", () => {
     navigator.serviceWorker.register("sw.js").then(reg => {
-      const ask = w => showUpdateBar(() => w.postMessage("skip"));
+      const ask = w => autoUpdate(() => w.postMessage("skip"));
       if (reg.waiting && navigator.serviceWorker.controller) ask(reg.waiting);
       reg.addEventListener("updatefound", () => { const w = reg.installing; if (w) w.addEventListener("statechange", () => { if (w.state === "installed" && navigator.serviceWorker.controller) ask(w); }); });
       setInterval(() => reg.update().catch(() => { }), 30 * 60e3);
@@ -843,6 +877,7 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
     jmode: LS.get("ms3.jmode2") || "week", mview: LS.get("ms3.mview") || "pay", jmonth: null, jweek: null, jday: TODAY(), dashScope: "me", period: null,
     mfilter: "Semua", q: "", rtab: "new", rkind: "Off", rdate: null
   };
+  const viewU = () => (lvl() >= 3 && st.meView && st.byU[st.meView]) ? st.meView : meU();   // Super Admin bisa melihat "Saya" milik member lain
   const lvl = () => st.guest ? 0 : ({ "Super Admin": 3, "Admin": 2 }[st.user && st.user.otoritas] || 1);
   const meU = () => st.user ? st.user.username : "";
   const A = (d, u) => (st.sched[d] || {})[u] || null;
@@ -956,7 +991,7 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
     setSync("busy"); const LD = Loader.begin();
     try {
       const r = await api(st.guest ? "guestSchedule" : "schedule", { from, to });
-      setTimeout(syncDevice, 50); st.sched = {}; r.rows.forEach(x => { (st.sched[x.d] || (st.sched[x.d] = {}))[x.u] = { s: x.s, st: x.st, o: x.o || "", pg: pgSplit(x.pg)[0], pgn: pgSplit(x.pg)[1], rq: x.rq, n: x.n, a: x.a }; });
+      setTimeout(syncDevice, 50); st.sched = {}; st.schedVer = (st.schedVer || 0) + 1; r.rows.forEach(x => { (st.sched[x.d] || (st.sched[x.d] = {}))[x.u] = { s: x.s, st: x.st, o: x.o || "", pg: pgSplit(x.pg)[0], pgn: pgSplit(x.pg)[1], rq: x.rq, n: x.n, a: x.a }; });
       if (r.cbMasuk != null) applyCB(r.cbMasuk);
       st.agenda = {}; (r.agenda || []).forEach(x => st.agenda[x.d] = x);
       st.weeks = {}; (r.weeks || []).forEach(w => st.weeks[w.Mulai] = w);
@@ -1117,7 +1152,7 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
     };
   }
   function logout(expired) {
-    st.token = null; st.user = null; st.range = null; st.sched = {}; st.notifs = []; st.unread = 0; st._notifInit = false; st.tab = "dash"; st.rtab = "new"; st.period = null; st.dashDay = 0; st.dashScope = null; st.guest = false; LS.set("ms3.token", null); closeSheet();
+    st.token = null; st.user = null; st.range = null; st.sched = {}; st.schedVer = (st.schedVer || 0) + 1; st.notifs = []; st.unread = 0; st._notifInit = false; st.tab = "dash"; st.rtab = "new"; st.period = null; st.dashDay = 0; st.dashScope = null; st.guest = false; LS.set("ms3.token", null); closeSheet();
     showLogin(expired ? "Sesi berakhir, silakan masuk lagi." : ""); syncDevice();
   }
 
@@ -1375,8 +1410,9 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
           <span class="mr-bar"><span style="width:${x.s.wd / maxR * 100}%;background:${MON_C.wd}"></span><span style="width:${x.s.sat / maxR * 100}%;background:${MON_C.sat}"></span><span style="width:${x.s.sun / maxR * 100}%;background:${MON_C.sun}"></span></span></span>
           <span class="val"><b>${x.tot}</b><small>${fmtJam(x.s.wdMin)}</small>${x.rp.rp ? `<small class="rp">${fmtRp(x.rp.rp)}</small>` : ""}</span></button>`).join("") : `<div class="empty">Tidak ada data.</div>`}</div>
       <div class="sec-h"><h2>Kecukupan orang</h2><small>7 hari ke depan · operator</small></div>
-      <div class="card mon-gap">${gaps.length ? gaps.map(g => `<button class="mg" data-gd="${g.ds}"><span class="ic orange">${ic("warn", 18)}</span><span><b>${HR[dow(parse(g.ds))]}, ${fmtDM(g.ds)} · Shift ${g.k} · ${g.g}</b><small>${g.n} dari minimal ${g.need} operator${g.k === 2 && dow(parse(g.ds)) < 5 ? " (termasuk lembur S1 & Shift 2 long)" : ""}${isRed(g.ds) ? " · " + (holOf(g.ds) ? esc(holOf(g.ds).n) : "Minggu") : ""}</small></span><span class="go">${ic("right")}</span></button>`).join("")
+      <div class="card mon-gap">${gaps.length ? gaps.map(g => `<div class="mg"><span class="ic orange">${ic("warn", 18)}</span><span><b>${HR[dow(parse(g.ds))]}, ${fmtDM(g.ds)} · Shift ${g.k} · ${g.g}</b><small>${g.n} dari minimal ${g.need} operator${g.k === 2 && dow(parse(g.ds)) < 5 ? " (termasuk lembur S1 & Shift 2 long)" : ""}${isRed(g.ds) ? " · " + (holOf(g.ds) ? esc(holOf(g.ds).n) : "Minggu") : ""}</small></span><span class="mg-a"><button class="btn sm pri" data-gj="${g.ds}" data-gk="${g.k}">${ic("cal", 16)}Lihat di jadwal</button>${adm ? `<button class="btn sm ghost" data-gd="${g.ds}">Atur hari</button>` : ""}</span></div>`).join("")
         : `<div class="ok-line">${ic("check", 18)} Semua shift 7 hari ke depan memenuhi minimal operator (P3A ≥ 3, P3B ≥ 2).</div>`}</div>
+      ${adm ? `<div class="sec-h"><h2>Log perubahan jadwal</h2><button class="lnk" id="monLog">Lihat semua ›</button></div><div class="card mon-lg" id="monLg"><p class="hint">Memuat…</p></div>` : ""}
       <p class="hint" style="text-align:left;margin:10px 4px">Kecukupan: Shift 2 Senin–Jumat dihitung per paruh — 16.00–19.30 oleh Shift 1 yang lembur s/d ≥ 19.30, 19.30–23.30 oleh Shift 2 long. Lembur hari biasa dihitung dalam jam (Shift 1: awal mulai 05.30, akhir 16.00–01.00, istirahat 17.30–18.30 tidak dihitung; Shift 2 long 3 jam). Sabtu & Minggu dihitung dalam hari. Periode 20–19.</p>`;
     bindHead();
     const pg = $("#pg");
@@ -1397,7 +1433,12 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
       const who = per.filter(({ s }) => ["wd", "sat", "sun"].some(k => s.L[k].some(it => it.d === o.ds))).map(({ m, s }) => { const it = s.L.wd.find(x => x.d === o.ds); return esc(m.surname) + (it && it.min ? " (" + fmtJam(it.min) + ")" : ""); });
       $("#mcTip").innerHTML = `<b>${fmtShort(o.ds)}</b>${holOf(o.ds) ? " · " + esc(holOf(o.ds).n) : ""} — ${o.n ? `${o.n} orang lembur${o.min ? " · " + fmtJam(o.min) : ""}: ${who.join(", ")}` : "tidak ada lembur"}`; });
     pg.querySelectorAll("[data-mu]").forEach(b => b.onclick = () => { const x = per.find(p => p.m.username === b.dataset.mu); const agg = { L: { ot: x.s.L.ot } }; statSheet("ot", agg, false, pk); const h = document.querySelector(".sheet h3"); if (h) h.textContent = x.m.surname + " · lembur " + x.s.L.ot.length + " hari" + (x.s.wdMin ? " · " + fmtJam(x.s.wdMin) : ""); const sb = document.querySelector(".sheet .sub"); if (sb) sb.textContent = lab + " · lembur hari biasa, overtime Sabtu, dan lembur Minggu / tanggal merah. Ketuk tanggal untuk membuka jadwal."; });
-    pg.querySelectorAll("[data-gd]").forEach(b => b.onclick = () => { if (adm) dayEditor(b.dataset.gd); else gotoDate(b.dataset.gd, me); });
+    pg.querySelectorAll("[data-gd]").forEach(b => b.onclick = () => dayEditor(b.dataset.gd));
+    if ($("#monLog")) { $("#monLog").onclick = () => logSheet({ u: "", by: "", per: "7", q: "", dFrom: "", dTo: "" });
+      api("changes", { limit: 6 }).then(r => { const el = $("#monLg"); if (!el) return; const nm = u => (st.byU[u] || {}).surname || (u === "*" ? "Banyak orang" : u);
+        el.innerHTML = r.rows.length ? r.rows.map(x => `<button class="lg-r" data-mlg="${x.Tanggal}" data-mlu="${esc(x.Username)}"><span class="lg-w"><b>${`${fmtDM(x.Waktu.slice(0, 10))} ${esc(x.Waktu.slice(11, 16))}`}</b><small>${esc(x.Oleh)}</small></span><span class="lg-m"><b>${esc(nm(x.Username))}${x.Tanggal ? " · " + fmtShort(x.Tanggal) : ""}</b><span>${esc(x.Dari || "kosong")} <i>→</i> ${esc(x.Ke)}${x.Mendadak ? ` <span class="urg">Mendadak</span>` : ""}</span></span></button>`).join("") : `<p class="hint">Belum ada perubahan.</p>`;
+        el.querySelectorAll("[data-mlg]").forEach(b => b.onclick = () => b.dataset.mlg && gotoDate(b.dataset.mlg, b.dataset.mlu)); }).catch(() => { const el = $("#monLg"); if (el) el.innerHTML = `<p class="hint">Log tidak bisa dimuat.</p>`; }); }
+    pg.querySelectorAll("[data-gj]").forEach(b => b.onclick = () => { st.focusK = { d: b.dataset.gj, k: Number(b.dataset.gk) }; gotoDate(b.dataset.gj, null); });
   }
 
   // =====================================================================
@@ -1412,12 +1453,13 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
     Object.keys(o).forEach(k => L[k] = []); o.L = L;
     const add = (k, it) => { o[k]++; L[k].push(it); };
     for (let d = parse(from); iso(d) <= to; d = addDays(d, 1)) {
-      const ds = iso(d), a = A(ds, u), w = dow(d); if (!a) continue;
+      const ds = iso(d), a = A(ds, u); if (!a) continue;
+      const rd = ruleDay(ds, u), w = dow(parse(rd));   // hari masuk tukar off: aturan hari off-nya
       const it = { d: ds, u, a };
       if (a.st === "O") { add("off", it); continue; } if (a.st === "C") { add("cuti", it); continue; }
       add("work", it); if (a.s === 3) add("s3", it); if (LIBUR[ds]) add("hol", { ...it, t: holOf(ds).n });
-      const rest = isRed(ds);
-      if (!rest && w < 5) { if (a.st === "L" || a.st === "P") { it.min = otMinutes(ds, a); o.wdMin += it.min; add("wd", it); add("ot", { ...it, t: "Hari biasa" }); } }
+      const rest = isRed(rd);
+      if (!rest && w < 5) { if (a.st === "L" || a.st === "P") { it.min = otMinutes(rd, a); o.wdMin += it.min; add("wd", it); add("ot", { ...it, t: "Hari biasa" }); } }
       else if (!rest && w === 5) { if ((isOp(m) && (a.st === "S" || a.st === "L")) || (a.st === "S" && !isGrup(m) && !isOp(m))) { it.min = satOtMinutes(a); o.satMin = (o.satMin || 0) + it.min; add("sat", it); add("ot", { ...it, t: "Sabtu" }); } }
       else if (!sundayComp(ds, u)) { add("sun", it); add("ot", { ...it, t: LIBUR[ds] ? "Tgl merah" : "Minggu" }); }
       else if (a.st === "L" || a.st === "P") { it.min = otMinutes(ds, a); o.wdMin += it.min; add("wd", it); add("ot", { ...it, t: "Hari biasa" }); }
@@ -1603,16 +1645,17 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
       body = `<div class="chips wk-chips" style="margin-bottom:10px">${weeks.map(w => `<button class="chip-f ${w === st.jweek ? "on" : ""}" data-w="${w}">${isFinal(w) ? "✓ " : ""}${fmtDM(w)} – ${fmtDM(iso(addDays(parse(w), 6)))}</button>`).join("")}</div>
         <div class="wk-status ${fin ? "fin" : ""}"><span>${fin ? `${ic("check", 18)} <b>Final</b> · ditetapkan ${esc(w.Oleh)} ${esc(w.Waktu)}` : `${ic("edit", 18)} <b>Draft</b> · belum disubmit`}</span>
           ${adm ? (fin ? `<button class="btn sm ghost" id="wkOpen">Buka lagi</button><button class="btn sm" id="wkShare">${ic("share", 16)}WhatsApp</button>` : `<button class="btn sm ok" id="wkFin">${ic("send", 16)}Submit final</button>`) : ""}</div>
-        <div class="tools">${adm ? `<button class="btn sm" id="cpw">${ic("copy", 18)}Salin minggu lalu</button><button class="btn sm" id="dedit">${ic("edit", 18)}Atur per hari</button>` : ""}${exp}</div>`
+        <div class="tools">${adm ? `<button class="btn sm" id="cpw">${ic("copy", 18)}Salin minggu lalu</button><button class="btn sm" id="dedit">${ic("edit", 18)}Atur per hari</button><button class="btn sm" id="clrS">${ic("x", 18)}Kosongkan jadwal</button><button class="btn sm" id="undoS">${ic("history", 18)}Undo</button><button class="btn sm" id="logS">${ic("file", 18)}Log perubahan</button>` : ""}${exp}</div>`
         + boardHTML(weekDays(st.jweek)) + legendHTML();
     } else if (jm === "day") {
       body = `<div class="mnav" style="margin-bottom:10px"><button data-dd="-1" aria-label="Hari sebelumnya">${ic("left")}</button><b>${fmtLong(st.jday)}</b><button data-dd="1" aria-label="Hari berikutnya">${ic("right")}</button></div>
-        <div class="tools">${adm ? `<button class="btn sm" id="dedit">${ic("edit", 18)}Atur hari ini</button>` : ""}${exp}</div>` + boardHTML([st.jday]) + legendHTML();
+        <div class="tools">${adm ? `<button class="btn sm" id="dedit">${ic("edit", 18)}Atur hari ini</button><button class="btn sm" id="clrS">${ic("x", 18)}Kosongkan</button><button class="btn sm" id="undoS">${ic("history", 18)}Undo</button><button class="btn sm" id="logS">${ic("file", 18)}Log perubahan</button>` : ""}${exp}</div>` + boardHTML([st.jday]) + legendHTML();
     } else if (jm === "month") {
       const mv = st.mview || "pay";
-      body = `<div class="tools"><div class="mini-seg" role="tablist"><button data-mv="pay" class="${mv === "pay" ? "on" : ""}">Payroll</button><button data-mv="draft" class="${mv === "draft" ? "on" : ""}">Mingguan</button></div>${exp}${adm ? `<button class="btn sm" id="impPay">${ic("upload", 18)}Impor Excel</button>` : ""}${adm ? `<button class="btn sm" id="dedit">${ic("edit", 18)}Atur per hari</button><button class="btn sm" id="cpAll">${ic("copy", 18)}Copy shift</button>` : ""}${adm && st.members.some(isLeader) ? `<button class="btn sm" id="satG">${ic("users", 18)}Sabtu leader</button>` : ""}</div>`
-        + (mv === "pay" ? `<div class="wk-strip">${monthWeeks(y, mo).map(w => { const fin = isFinal(w); return `<div class="wks ${fin ? "fin" : ""}"><span><b>${fmtDM(w)} – ${fmtDM(iso(addDays(parse(w), 6)))}</b><small>${fin ? "✓ Final" : "Draft"}</small></span>${adm && !st.guest ? `<button class="btn sm ghost cpw" data-cpw="${w}" title="Copy shift minggu ini">${ic("copy", 14)}</button>` + (fin ? `<button class="btn sm ghost" data-reop="${w}">Buka</button>` : `<button class="btn sm ok" data-fin="${w}">${ic("send", 14)}Submit</button>`) : ""}</div>`; }).join("")}</div>` + monthHTML(y, mo) + payLegendHTML() : monthDraftHTML(y, mo) + legendHTML());
-    } else body = `<div class="tools"><button class="btn sm" id="exp">${ic("download", 18)}Ekspor</button></div>` + myCalHTML(y, mo);
+      body = `<div class="tools"><div class="mini-seg" role="tablist"><button data-mv="pay" class="${mv === "pay" ? "on" : ""}">Payroll</button><button data-mv="draft" class="${mv === "draft" ? "on" : ""}">Mingguan</button></div>${exp}${adm ? `<button class="btn sm" id="impPay">${ic("upload", 18)}Impor Excel</button>` : ""}${adm ? `<button class="btn sm" id="dedit">${ic("edit", 18)}Atur per hari</button><button class="btn sm" id="cpAll">${ic("copy", 18)}Copy shift</button><button class="btn sm" id="clrS">${ic("x", 18)}Kosongkan jadwal</button><button class="btn sm" id="undoS">${ic("history", 18)}Undo</button><button class="btn sm" id="logS">${ic("file", 18)}Log perubahan</button>` : ""}${adm && st.members.some(isLeader) ? `<button class="btn sm" id="satG">${ic("users", 18)}Sabtu leader</button>` : ""}</div>`
+        + (mv === "pay" ? `<div class="wk-strip">${monthWeeks(y, mo).map(w => { const fin = isFinal(w); return `<div class="wks ${fin ? "fin" : ""}"><span><b>${fmtDM(w)} – ${fmtDM(iso(addDays(parse(w), 6)))}</b><small>${fin ? "✓ Final" : "Draft"}</small></span>${adm && !st.guest ? `<button class="btn sm ghost cpw" data-cpw="${w}" title="Copy shift minggu ini">${ic("copy", 14)}</button><button class="btn sm ghost cpw" data-clw="${w}" title="Kosongkan jadwal minggu ini" aria-label="Kosongkan jadwal minggu ${fmtDM(w)}">${ic("x", 14)}</button>` + (fin ? `<button class="btn sm ghost" data-reop="${w}">Buka</button>` : `<button class="btn sm ok" data-fin="${w}">${ic("send", 14)}Submit</button>`) : ""}</div>`; }).join("")}</div>` + monthHTML(y, mo) + payLegendHTML() : monthDraftHTML(y, mo) + legendHTML());
+    } else body = (lvl() >= 3 ? (() => { const vu = viewU(), mine = meU(); return `<div class="me-pick"><label class="fld" style="flex:1;margin:0"><span>Lihat jadwal (Super Admin)</span><select class="ctl" id="meSel">${st.members.slice().sort((p, q) => p.surname.localeCompare(q.surname)).map(m => `<option value="${m.username}" ${m.username === vu ? "selected" : ""}>${esc(m.surname)}${m.username === mine ? " (saya)" : ""} · ${esc(m.jabatan || "")}</option>`).join("")}</select></label>${vu !== mine ? `<button class="btn sm pri" id="meBack">${ic("user", 16)}Kembali ke ${esc((st.byU[mine] || {}).surname || "saya")}</button>` : ""}</div>`; })() : "")
+      + `<div class="tools"><button class="btn sm" id="exp">${ic("download", 18)}Ekspor</button></div>` + myCalHTML(y, mo);
     $("#pg").innerHTML = head("Jadwal") + `
       ${jm !== "day" ? `<div class="mnav"><button data-m="-1" aria-label="Bulan sebelumnya">${ic("left")}</button><b>${BULAN[mo]} ${y}</b><button data-m="1" aria-label="Bulan berikutnya">${ic("right")}</button></div>` : ""}
       <div class="seg seg4" role="tablist"><button data-jm="month" class="${jm === "month" ? "on" : ""}">Bulanan</button><button data-jm="week" class="${jm === "week" ? "on" : ""}">Mingguan</button><button data-jm="day" class="${jm === "day" ? "on" : ""}">Harian</button>${st.guest ? "" : `<button data-jm="me" class="${jm === "me" ? "on" : ""}">Saya</button>`}</div>${st.guest ? `<div class="guest-note">${ic("eye", 18)}<span>Mode tamu — hanya melihat. <a href="#" id="gReq">Minta akun</a> untuk fitur lengkap.</span></div>` : ""}
@@ -1628,15 +1671,21 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
     pg.querySelectorAll("[data-mday]").forEach(b => b.onclick = () => openDay(b.dataset.mday));
     pg.querySelectorAll("[data-dw]").forEach(b => b.onclick = () => { const w = b.dataset.dw, we = iso(addDays(parse(w), 6)); dayEditor(w <= TODAY() && TODAY() <= we ? TODAY() : w); });
     pg.querySelectorAll(".nm.ghost").forEach(b => b.onclick = e => { e.stopPropagation(); reqPanel(b.dataset.rqid); });
-    pg.querySelectorAll(".nm:not(.ghost), .mc[data-u]").forEach(b => b.onclick = e => { if (adm && !st.guest && (e.ctrlKey || e.metaKey || e.shiftKey)) { e.preventDefault(); return quickSet(b.dataset.d, b.dataset.u, e); } cellSheet(b.dataset.d, b.dataset.u); });
+    pg.querySelectorAll(".nm:not(.ghost), .mc[data-u]").forEach(b => b.onclick = e => { if (adm && !st.guest && e.altKey) { e.preventDefault(); return altClear(b.dataset.d, b.dataset.u); } if (adm && !st.guest && (e.ctrlKey || e.metaKey || e.shiftKey)) { e.preventDefault(); return quickSet(b.dataset.d, b.dataset.u, e); } cellSheet(b.dataset.d, b.dataset.u); });
     pg.querySelectorAll("[data-agd]").forEach(b => b.onclick = e => { e.stopPropagation(); agendaSheet(b.dataset.agd); });
     pg.querySelectorAll("[data-cpa]").forEach(b => b.onclick = e => { e.stopPropagation(); copyShiftSheet(b.dataset.cpa); });
     if ($("#cpAll")) $("#cpAll").onclick = () => copyShiftSheet("all");
     pg.querySelectorAll("[data-cpw]").forEach(b => b.onclick = e => { e.stopPropagation(); copyShiftSheet("all", b.dataset.cpw); });
+    pg.querySelectorAll("[data-clw]").forEach(b => b.onclick = e => { e.stopPropagation(); clearSheet(Array.from({ length: 7 }, (_, i) => iso(addDays(parse(b.dataset.clw), i)))); });
     pg.querySelectorAll("[data-fin]").forEach(b => b.onclick = () => finalizeWeek(b.dataset.fin));
     pg.querySelectorAll("[data-reop]").forEach(b => b.onclick = () => finalizeWeek(b.dataset.reop, true));
-    pg.querySelectorAll(".cal .d[data-cd]").forEach(b => b.onclick = () => cellSheet(b.dataset.cd, meU()));
+    pg.querySelectorAll(".cal .d[data-cd]").forEach(b => b.onclick = () => cellSheet(b.dataset.cd, viewU()));
+    if ($("#meSel")) $("#meSel").onchange = e => { st.meView = e.target.value; render(); };
+    if ($("#meBack")) $("#meBack").onclick = () => { st.meView = null; render(); };
     if ($("#cpw")) $("#cpw").onclick = copyPrevWeek;
+    if ($("#undoS")) $("#undoS").onclick = changeLog;
+    if ($("#logS")) $("#logS").onclick = () => logSheet();
+    if ($("#clrS")) $("#clrS").onclick = () => clearSheet(jm === "day" ? [st.jday] : jm === "week" ? Array.from({ length: 7 }, (_, i) => iso(addDays(parse(st.jweek), i))) : Array.from({ length: new Date(y, mo + 1, 0).getDate() }, (_, i) => iso(new Date(y, mo, i + 1))));
     if ($("#dedit")) $("#dedit").onclick = () => dayEditor(jm === "day" ? st.jday : jm === "month" ? (TODAY().slice(0, 7) === iso(new Date(y, mo, 1)).slice(0, 7) ? TODAY() : iso(new Date(y, mo, 1))) : (st.jweek <= TODAY() && TODAY() <= iso(addDays(parse(st.jweek), 6)) ? TODAY() : st.jweek));
     if ($("#wkFin")) $("#wkFin").onclick = () => finalizeWeek(st.jweek, false);
     if ($("#wkOpen")) $("#wkOpen").onclick = () => finalizeWeek(st.jweek, true);
@@ -1654,8 +1703,9 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
     if (jm !== "me") setupZoom(pg, zk, wraps);
     st._pos = st._pos || {}; const saved = st._pos[vkey];
     if (st.focus && jm === "week") {
-      const f = st.focus; st.focus = null;
+      const f = st.focus; st.focus = null; setTimeout(() => st.focusK = null, 100);
       wraps.forEach(wrap => { const th = wrap.querySelector(`button[data-day="${f.d}"]`); if (th) wrap.scrollLeft = Math.max(0, th.closest("th").offsetLeft - 70);
+        if (st.focusK && st.focusK.d === f.d) { wrap.querySelectorAll(`td.c[data-d="${f.d}"][data-k="${st.focusK.k}"]`).forEach(td => { td.classList.add("gap-flash"); setTimeout(() => td.classList.remove("gap-flash"), 3200); }); }
         const n = wrap.querySelector(`.nm[data-u="${f.u}"][data-d="${f.d}"]`); if (n) { wrap.scrollTop = Math.max(0, n.offsetTop - wrap.clientHeight / 2); n.classList.add("flash"); setTimeout(() => n.classList.remove("flash"), 2600); } });
     } else if (saved) { wraps.forEach((w, i) => { if (saved.w[i]) { w.scrollLeft = saved.w[i][0]; w.scrollTop = saved.w[i][1]; } }); if (saved.y != null) window.scrollTo(0, saved.y); }
     else wraps.forEach(wrap => { const td = wrap.querySelector(".today"); if (td) wrap.scrollLeft = Math.max(0, td.offsetLeft - 70); });
@@ -1687,7 +1737,7 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
       if (r.Tanggal === ds) {
         if (r.Jenis === "Off") out.push({ u, s: cur ? cur.s : 1, st: "O", r, lbl: "Off" });
         else if (r.Jenis === "Cuti") out.push({ u, s: cur ? cur.s : 1, st: "C", r, lbl: "Cuti" });
-        else if (r.Jenis === "Shift") out.push({ u, s: Number(r.Shift) || 1, st: "N", r, lbl: "S" + (Number(r.Shift) || 1) });
+        else if (r.Jenis === "Shift") { const q = shiftReqOf(r.Shift); out.push({ u, s: q.s, st: q.st, r, lbl: "S" + q.s + (q.st === "L" ? (q.s === 3 ? " long" : " +lembur") : q.st === "S" ? " OT" : "") }); }
         else if (r.Jenis === "TukarOff") out.push({ u, s: Number(r.Shift) || 1, st: "N", r, lbl: "Masuk S" + (Number(r.Shift) || 1) });
         else if (r.Jenis === "Tukar" && r.Partner) { const cp = A(ds, r.Partner); if (cp) out.push({ u, s: cp.s, st: cp.st, r, lbl: "⇄ " + (cp.st === "O" ? "Off" : "S" + Math.min(cp.s, 3)) }); if (cur) out.push({ u: r.Partner, s: cur.s, st: cur.st, r, lbl: "⇄ " + (cur.st === "O" ? "Off" : "S" + Math.min(cur.s, 3)) }); }
       }
@@ -1749,7 +1799,7 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
   // papan bulanan versi template mingguan: minggu-minggu dalam bulan, ditumpuk
   function monthDraftHTML(y, mo, forExport) {
     return monthWeeks(y, mo).map(w => { const we = iso(addDays(parse(w), 6)), fin = isFinal(w);
-      return `<div class="mwk"><div class="mwk-h"><b>${fmtDM(w)} – ${fmtDM(we)}</b><span class="pill ${fin ? "ok" : "wait"}">${fin ? "Final" : "Draft"}</span>${forExport ? "" : `${lvl() >= 2 && !st.guest ? (fin ? `<button class="btn sm ghost wkb" data-reop="${w}">Buka lagi</button>` : `<button class="btn sm ok wkb" data-fin="${w}">${ic("send", 14)}Submit</button>`) : ""}`}${forExport ? "" : `${lvl() >= 2 && !st.guest ? `<button class="btn sm ghost atur" data-cpw="${w}">${ic("copy", 16)}Copy shift</button><button class="btn sm ghost atur2" data-dw="${w}">${ic("edit", 16)}Atur per hari</button>` : ""}<button class="lnk" data-gw="${w}">Buka mingguan ›</button>`}</div>${boardHTML(weekDays(w), forExport, { cp: true })}</div>`; }).join("");
+      return `<div class="mwk"><div class="mwk-h"><b>${fmtDM(w)} – ${fmtDM(we)}</b><span class="pill ${fin ? "ok" : "wait"}">${fin ? "Final" : "Draft"}</span>${forExport ? "" : `${lvl() >= 2 && !st.guest ? (fin ? `<button class="btn sm ghost wkb" data-reop="${w}">Buka lagi</button>` : `<button class="btn sm ok wkb" data-fin="${w}">${ic("send", 14)}Submit</button>`) : ""}`}${forExport ? "" : `${lvl() >= 2 && !st.guest ? `<button class="btn sm ghost atur" data-cpw="${w}">${ic("copy", 16)}Copy shift</button><button class="btn sm ghost atur" data-clw="${w}">${ic("x", 16)}Kosongkan</button><button class="btn sm ghost atur2" data-dw="${w}">${ic("edit", 16)}Atur per hari</button>` : ""}<button class="lnk" data-gw="${w}">Buka mingguan ›</button>`}</div>${boardHTML(weekDays(w), forExport, { cp: true })}</div>`; }).join("");
   }
   // ---------- drag & drop nama di papan (Admin) — pindah shift di hari yang sama ----------
   function enableDnD(root) {
@@ -1867,31 +1917,40 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
   function monthHTML(y, mo, forExport) {
     const n = new Date(y, mo + 1, 0).getDate(), days = Array.from({ length: n }, (_, i) => iso(new Date(y, mo, i + 1))), td = TODAY();
     let h = `<div class="board-wrap mon ${forExport ? "x" : ""}"><table class="board month"><thead><tr><th class="lbl mn" rowspan="2">Nama</th>${days.map(d => { const w = parse(d).getDay(); const hl = holOf(d); return `<th class="md ${w === 0 ? "sun" : w === 6 ? "sat" : ""} ${hl ? "hol" : ""} ${d === td && !forExport ? "today" : ""}" ${hl ? `title="${esc(hl.n)}"` : ""}>${forExport ? parse(d).getDate() : `<button class="mdb ${st.agenda && st.agenda[d] ? "hasag" : ""}" data-mday="${d}" title="${hl ? esc(hl.n) + " · " : ""}${st.agenda && st.agenda[d] ? "📌 " + esc(st.agenda[d].t) + " · " : ""}${fmtLong(d)} — atur per hari">${parse(d).getDate()}</button>`}</th>`; }).join("")}</tr>
-      <tr>${days.map(d => { const w = parse(d).getDay(); return `<th class="mw ${w === 0 ? "sun" : w === 6 ? "sat" : ""} ${LIBUR[d] ? "hol" : ""}">${forExport ? HRS[w] : `<button class="mdb" data-mday="${d}">${HRS[w]}</button>`}</th>`; }).join("")}</tr></thead><tbody>`;
+      <tr>${days.map(d => { const w = parse(d).getDay(), sw = LIBUR[d] && w !== 0 && st.members.some(m => holSwap(d, m.username) === d); return `<th class="mw ${w === 0 ? "sun" : w === 6 ? "sat" : ""} ${LIBUR[d] ? "hol" : ""} ${sw ? "hsh" : ""}" ${sw ? `style="--hc:${holColor(d)}" title="Ada tukar hari di tanggal ini"` : ""}>${forExport ? HRS[w] : `<button class="mdb" data-mday="${d}">${HRS[w]}</button>`}${sw ? `<b class="hs-hb">⇄</b>` : ""}</th>`; }).join("")}</tr></thead><tbody>`;
     payGroups(days[0]).forEach(g => {
       h += `<tr class="msec"><td class="lbl mn">${g.extra ? "Non-payroll" : "Plant " + esc(g.id)}${!g.extra && !forExport && lvl() >= 2 && !st.guest ? ` <button class="cpb" data-cpa="P${esc(g.id)}" title="Copy shift P${esc(g.id)}">${ic("copy", 14)}</button>` : ""}</td><td colspan="${n}"></td></tr>`;
       g.list.forEach(m => {
         h += `<tr><td class="lbl mn ${m.username === meU() ? "me" : ""}"><b>${esc(m.surname)}</b><small>${esc(m.noReg)}</small></td>`;
         days.forEach(d => { if (pastEnd(m, d)) { h += `<td class="mc end" title="${esc(m.surname)} · kontrak berakhir ${fmtDM(m.akhirKontrak)}"></td>`; return; } const a = A(d, m.username), c = forExport ? payCodeX(d, a, m) : payCode(d, a, m), p = forExport ? null : pendReq(d, m.username);
-          h += `<td class="mc ${parse(d).getDay() === 0 ? "sunc" : ""}" data-d="${d}" data-u="${m.username}" style="${c.f ? `background:#${c.f}` : ""}" title="${esc(m.surname)} · ${fmtShort(d)} · ${esc(statusText(a, d))}">${c.v}${p ? `<b class="dotp" title="Pengajuan menunggu"></b>` : !forExport && a && a.rq && a.st !== "O" ? `<b class="dotr"></b>` : ""}</td>`; });
+          const hs = holSwap(d, m.username), hsT = hs ? (hs === d ? ` · tukar hari: masuk ${esc(holOf(hs).n)} → libur pengganti ${fmtDM(compOff(hs, m.username))}` : ` · tukar hari: off pengganti tgl merah ${fmtDM(hs)} (${esc(holOf(hs).n)})`) : "";
+          h += `<td class="mc ${parse(d).getDay() === 0 ? "sunc" : ""} ${hs ? "hsw" : ""}" data-d="${d}" data-u="${m.username}" style="${c.f ? `background:#${c.f};` : ""}${hs ? `--hc:${holColor(hs)}` : ""}" title="${esc(m.surname)} · ${fmtShort(d)} · ${esc(statusText(a, d))}${hsT}">${c.v}${hs ? `<b class="hs-t">⇄</b>` : ""}${p ? `<b class="dotp" title="Pengajuan menunggu"></b>` : !forExport && a && a.rq && a.st !== "O" ? `<b class="dotr"></b>` : ""}</td>`; });
         h += `</tr>`;
       });
     });
-    return h + `</tbody></table></div>`;
+    // catatan khusus tukar hari tanggal merah (mis. 25 Des, 5 Jan)
+    const notes = []; Object.keys(LIBUR).sort().filter(r => r >= iso(addDays(parse(days[0]), -10)) && r <= days[n - 1] && parse(r).getDay() !== 0).forEach(r => {
+      const sw = [], ot = []; st.members.forEach(m => { const a = A(r, m.username); if (!a || !worked(a)) return; const c = compOff(r, m.username); if (c) sw.push(`${esc(m.surname)} → off ${fmtDM(c)}`); else ot.push(esc(m.surname)); });
+      if (sw.length || (ot.length && r >= days[0])) notes.push(`<div class="hsn" style="--hc:${holColor(r)}"><b><i></i>${sw.length ? "Tukar hari " : ""}${HARI[dow(parse(r))]}, ${fmtDM(r)} — ${esc(holOf(r).n)}</b>${sw.length ? `<span>Masuk & libur pengganti: ${sw.join(", ")}</span>` : ""}${ot.length ? `<span>Masuk tanpa pengganti (lembur hari libur) — ${ot.length} orang: ${ot.slice(0, 8).join(", ")}${ot.length > 8 ? ` +${ot.length - 8} lainnya` : ""}</span>` : ""}</div>`); });
+    return h + `</tbody></table></div>` + (notes.length ? `<div class="hs-notes"><p class="lbl-s">Catatan tukar hari (tanggal merah)</p>${notes.join("")}</div>` : "");
   }
   function myCalHTML(y, mo, forExport) {
-    const first = new Date(y, mo, 1), n = new Date(y, mo + 1, 0).getDate(), me = meU(), td = TODAY();
+    const first = new Date(y, mo, 1), n = new Date(y, mo + 1, 0).getDate(), me = viewU(), td = TODAY();
     let h = `<div class="cal ${forExport ? "x" : ""}" style="margin-top:4px">${HRS.map(x => `<div class="h">${x}</div>`).join("")}`;
     for (let i = 0; i < first.getDay(); i++) h += `<div class="d x0"></div>`;
     for (let i = 1; i <= n; i++) { const ds = iso(new Date(y, mo, i)), w = parse(ds).getDay(), a = A(ds, me), c = codeOf(a);
       h += `<button class="d ${w === 6 ? "sat" : w === 0 ? "sun" : ""} ${LIBUR[ds] ? "hol" : ""} ${ds === td && !forExport ? "td" : ""}" data-cd="${ds}" ${LIBUR[ds] ? `title="${esc(holOf(ds).n)}"` : ""}><small>${i}</small><span class="code ${c.c}">${c.t}</span>${rqMark(ds, me, a)}</button>`; }
     const s = stats(me, iso(first), iso(new Date(y, mo + 1, 0)));
     return h + `</div><div class="legend"><span><span class="code k1">S1</span>Shift 1</span><span><span class="code k2">S2</span>Shift 2</span><span><span class="code k3">S3</span>Shift 3</span><span><span class="code L">1+LS</span>Long shift</span><span><span class="code S">OT1</span>Overtime Sabtu</span><span><span class="code k4">S4</span>Shift 4 normal</span><span><span class="code O">OFF</span>Off</span><span><span class="code C">CUTI</span>Cuti</span><span><b class="rqb">R</b>Permintaan</span></div>
+      ${forExport ? "" : `<p class="lbl-s">Urutan shift ${BULAN[mo]}${me !== meU() ? " · " + esc((st.byU[me] || {}).surname || me) : ""}</p><div class="seq">${Array.from({ length: n }, (_, i) => { const ds = iso(new Date(y, mo, i + 1)), c = codeOf(A(ds, me)); return `<span class="sq ${isRed(ds) ? "red" : ""}"><small>${i + 1}</small><span class="code ${c.c}">${c.t || "–"}</span></span>`; }).join("")}</div>`}
       <div class="stats" style="margin-top:6px"><div class="stat"><b>${s.work}<small>hari</small></b><p>Hari kerja ${BULAN[mo]}</p></div><div class="stat"><b>${s.wd + s.sat + s.sun}<small>hari</small></b><p>Lembur (biasa ${s.wd} · Sabtu ${s.sat} · Minggu ${s.sun})</p></div></div>`;
   }
   // ---- tukar libur Minggu: masuk Minggu ↔ libur pengganti Senin–Jumat berikutnya ----
   // libur pengganti Minggu: pasangan yang diatur manual (kolom Pengganti) diutamakan, selain itu off pertama Senin–Jumat berikutnya
-  function pairedOff(sun, u) { for (let i = -70; i <= 70; i++) { const ds = iso(addDays(parse(sun), i)), a = A(ds, u); if (a && a.st === "O" && a.pg === sun) return ds; } return null; }
+  // indeks pasangan off (u|tanggal masuk → tanggal off), dibangun ulang bila jadwal berubah
+  let PGI = null, PGV = -1;
+  function pgIndex() { if (PGI && PGV === st.schedVer) return PGI; PGI = {}; Object.keys(st.sched).forEach(d => { const row = st.sched[d]; Object.keys(row).forEach(u => { const a = row[u]; if (a && a.st === "O" && a.pg) PGI[u + "|" + a.pg] = d; }); }); PGV = st.schedVer; return PGI; }
+  function pairedOff(sun, u) { const d = pgIndex()[u + "|" + sun]; return d && Math.abs(parse(d) - parse(sun)) <= 70 * 864e5 ? d : null; }
   function compOff(r, u) { const p = pairedOff(r, u); if (p) return p; const isSun = parse(r).getDay() === 0;
     for (let i = 1; i <= (isSun ? 5 : 7); i++) { const ds = iso(addDays(parse(r), i)), a = A(ds, u);
       if (!a || a.st !== "O" || isRed(ds) || (a.pg && a.pg !== r)) continue;
@@ -1904,8 +1963,9 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
   function swapInfo(ds, u) {
     const d = parse(ds), a = A(ds, u), out = [], sun = iso(wkStart(d));
     const lbl = x => `${HARI[dow(parse(x))]}, ${fmtDM(x)}`;
+    if (!isRed(ds) && worked(a) && pairedOff(ds, u)) { const p = pairedOff(ds, u); out.push(`Masuk karena <b>tukar off</b> dengan ${lbl(p)} → berlaku aturan hari ${HARI[dow(parse(p))]}${A(p, u) && A(p, u).pgn ? `<br><small>Catatan: ${esc(A(p, u).pgn)}</small>` : ""}`); }
     if (isRed(ds)) {
-      if (worked(a)) { const c = compOff(ds, u), cn = c && A(c, u) ? A(c, u).pgn : ""; out.push(c ? `Masuk ${esc(restKind(ds))} → <b>libur pengganti ${lbl(c)}</b>${cn ? `<br><small>Catatan: ${esc(cn)}</small>` : ""}` : `${LIBUR[ds] ? "<b>Tanggal merah seharusnya off.</b> " : ""}Masuk ${esc(restKind(ds))} tanpa libur pengganti → <b>dihitung lembur hari libur</b>`); }
+      if (worked(a)) { const c = compOff(ds, u), cn = c && A(c, u) ? A(c, u).pgn : ""; out.push(c ? `Masuk ${esc(restKind(ds))} → <b>libur pengganti ${lbl(c)}</b> · berlaku aturan hari ${HARI[dow(parse(c))]} (bukan lembur)${cn ? `<br><small>Catatan: ${esc(cn)}</small>` : ""}` : `${LIBUR[ds] ? "<b>Tanggal merah seharusnya off.</b> " : ""}Masuk ${esc(restKind(ds))} tanpa libur pengganti → <b>dihitung lembur hari libur</b>`); }
       else if (a && a.st === "O") out.push(`${LIBUR[ds] ? "Tanggal merah" : "Minggu"} — libur${a.rq ? " (permintaan member)" : ""}`);
     } else if (a && a.st === "O") { const r = compFor(ds, u); if (r) out.push(`Libur pengganti${a.pg ? " (diatur)" : ""} karena <b>masuk ${lbl(r)}</b>${LIBUR[r] ? " · tanggal merah" : ""}`); else if (a.pgn) out.push("Off"); if (a.pgn) out.push(`<span class="pg-note">Catatan: ${esc(a.pgn)}</span>`); }
     // off lebih dari 1x dalam minggu ini (Minggu–Sabtu)
@@ -1945,6 +2005,37 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
     closeSheet(); saveCells(cells, sun ? `Off ${m.surname} ${fmtDM(ds)} = pengganti masuk ${fmtDM(sun)}${note ? " (dengan catatan)" : ""}.` : `Off ${m.surname} ${fmtDM(ds)}: pasangan otomatis${note ? ", catatan tersimpan" : ""}.`, "");
   }
   // ---- klik cepat di komputer: Ctrl = lembur, Shift = off, Ctrl+Shift = cuti/ijin (klik lagi = kembali masuk) ----
+  // Alt + klik: hapus orang itu dari jadwal hari itu (tanpa konfirmasi; bisa dibatalkan lewat Riwayat & undo)
+  async function altClear(ds, u) {
+    const m = st.byU[u], a = A(ds, u); if (!m || !a) return;
+    let why = ""; if (isUrgent(ds, a, null, m)) { why = await askReason("Alasan perubahan mendadak", `${esc(m.surname)} dikosongkan pada ${fmtLong(ds)} — kurang dari 24 jam sebelum shift.`); if (!why) return; }
+    saveCells([{ d: ds, u, s: a.s, st: "X" }], `${m.surname} dihapus dari ${fmtDM(ds)} · batalkan di Akun › Riwayat & undo.`, why);
+  }
+  // kosongkan jadwal: pilih tanggal + area
+  const CLR_G = [["p3a", "P3A", m => ["BD", "T3A", "PRV"].includes(m.tim)], ["p3b", "P3B", m => ["P3B", "T3B"].includes(m.tim)], ["sl", "Shift Leader", m => m.tim === "SL"], ["oth", "AM, Admin & Gudang", m => !["BD", "T3A", "PRV", "P3B", "T3B", "SL"].includes(m.tim)]];
+  function clearSheet(days) {
+    const sel = new Set(days.length <= 7 ? days : []), grp = new Set(CLR_G.map(g => g[0]));
+    const count = () => { let n = 0; sel.forEach(d => st.members.forEach(m => { if (A(d, m.username) && CLR_G.some(g => grp.has(g[0]) && g[2](m))) n++; })); return n; };
+    const s = sheet(`<h3>Kosongkan jadwal</h3><p class="sub">Pilih tanggal dan area. Semua nama di tanggal & area terpilih dihapus dari jadwal (bisa dibatalkan lewat <b>Riwayat &amp; undo</b>).</p>
+      <p class="lbl-s">Tanggal</p><div class="clr-days">${days.map(d => `<button type="button" class="clr-d ${isRed(d) ? "red" : ""}" data-cd="${d}"><small>${HR[dow(parse(d))]}</small><b>${parse(d).getDate()}</b></button>`).join("")}</div>
+      <div class="clr-rng"><button type="button" class="lnk" data-ca="1">Pilih semua</button> · <button type="button" class="lnk" data-ca="0">Hapus pilihan</button></div>
+      <p class="lbl-s">Area</p><div class="chips clr-g">${CLR_G.map(g => `<button type="button" class="chip-f on" data-cg="${g[0]}">${g[1]}</button>`).join("")}</div>
+      <p class="info-line" id="clrN"></p><p class="err hide" id="clrE"></p>
+      <div class="sheet-acts"><button class="btn ghost" data-close>Batal</button><button class="btn danger" id="clrGo">Kosongkan</button></div>`);
+    const upd = () => { s.querySelectorAll("[data-cd]").forEach(b => b.classList.toggle("on", sel.has(b.dataset.cd))); s.querySelectorAll("[data-cg]").forEach(b => b.classList.toggle("on", grp.has(b.dataset.cg)));
+      const n = count(); $("#clrN", s).innerHTML = sel.size ? `<b>${n}</b> jadwal di <b>${sel.size}</b> tanggal akan dikosongkan.` : "Pilih minimal satu tanggal."; $("#clrGo", s).disabled = !n; };
+    s.querySelectorAll("[data-cd]").forEach(b => b.onclick = () => { const d = b.dataset.cd; sel.has(d) ? sel.delete(d) : sel.add(d); upd(); });
+    s.querySelectorAll("[data-cg]").forEach(b => b.onclick = () => { const g = b.dataset.cg; grp.has(g) ? grp.delete(g) : grp.add(g); upd(); });
+    s.querySelectorAll("[data-ca]").forEach(b => b.onclick = () => { sel.clear(); if (b.dataset.ca === "1") days.forEach(d => sel.add(d)); upd(); });
+    $("#clrGo", s).onclick = async () => {
+      const cells = []; let urgent = false; [...sel].sort().forEach(d => st.members.forEach(m => { const a = A(d, m.username); if (a && CLR_G.some(g => grp.has(g[0]) && g[2](m))) { cells.push({ d, u: m.username, s: a.s, st: "X" }); if (isUrgent(d, a, null, m)) urgent = true; } }));
+      if (!cells.length) return;
+      if (!(await confirmBox("Kosongkan jadwal?", `${cells.length} jadwal di ${sel.size} tanggal akan dihapus.`, "Kosongkan"))) return;
+      let why = ""; if (urgent) { why = await askReason("Alasan perubahan mendadak", "Sebagian jadwal yang dikosongkan dimulai kurang dari 24 jam lagi."); if (!why) return; }
+      closeSheet(); saveCells(cells, `${cells.length} jadwal dikosongkan.`, why);
+    };
+    upd();
+  }
   async function quickSet(ds, u, e) {
     const m = st.byU[u], a = A(ds, u), w = dow(parse(ds)), sat = w === 5; if (!m) return;
     const s0 = a ? Math.min(a.s, 3) : 1, mode = (e.ctrlKey || e.metaKey) && e.shiftKey ? "C" : (e.ctrlKey || e.metaKey) ? "OT" : "O";
@@ -2060,8 +2151,10 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
         ${urgent ? `<div class="warn-box">${ic("warn", 18)}<span><b>Perubahan mendadak</b> — shift dimulai kurang dari 24 jam lagi (atau sudah lewat). Alasan wajib diisi dan member akan diberi notifikasi.</span></div>
           <label class="fld"><span>Alasan perubahan</span><textarea class="ctl" id="cwhy" maxlength="300" placeholder="Contoh: ganti orang sakit">${esc(cur.why || "")}</textarea></label>` : fin && changed ? `<div class="warn-box info">${ic("bell", 18)}<span>Minggu ini sudah final. ${esc(m.surname)} akan diberi notifikasi perubahan.</span></div>` : ""}
         <p class="err hide" id="cerr"></p>
+        <button class="lnk" data-clog style="margin:6px 0 0">${ic("file", 16)}Riwayat perubahan ${esc(m.surname)} di tanggal ini ›</button>
         <div class="sheet-acts"><button class="btn ghost" data-close>Tutup</button><button class="btn pri" id="csv">Simpan</button></div>`
         : `${u === meU() && !st.guest && ds >= TODAY() ? `<p class="lbl-s">Ajukan request untuk tanggal ini</p><div class="opt-grid qreq">${[["Off", "Minta off", a && a.st !== "O"], ["Cuti", "Cuti / ijin", a && a.st !== "C"], ["Shift", "Ganti shift", a && a.st !== "O" && a.st !== "C"], ["Tukar", "Tukar shift", !!a], ["TukarOff", "Tukar off", a && a.st === "O"], ["TukarLong", "Tukar long shift", a && (a.st === "L" || a.st === "P")]].filter(x => x[2]).map(([k, l]) => `<button data-qr="${k}">${l}</button>`).join("")}</div>` : ""}
+        ${u === meU() && !st.guest ? `<button class="lnk" data-clog style="margin:6px 0 0">${ic("file", 16)}Riwayat perubahan jadwal saya di tanggal ini ›</button>` : ""}
         <div class="sheet-acts"><button class="btn ghost" data-close>Tutup</button>${u === meU() && !st.guest ? `<button class="btn pri" id="creq">Form request</button>` : ""}</div>`}`;
     };
     const s = sheet(draw());
@@ -2093,13 +2186,14 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
         closeSheet(); await saveCells([cell].concat(extra), null, why);
       };
       if ($("#creq", s)) $("#creq", s).onclick = () => { closeSheet(); st.rtab = "new"; st.rdate = ds; go("req"); };
+      s.querySelectorAll("[data-clog]").forEach(b => b.onclick = () => { closeSheet(); logSheet({ u: lvl() >= 2 ? u : "", by: "", per: "all", q: "", dFrom: ds, dTo: ds }); });
       s.querySelectorAll("[data-qr]").forEach(b => b.onclick = () => { closeSheet(); st.rtab = "new"; st.rdate = ds; st.rdate2 = null; st.rkind = b.dataset.qr; go("req"); });
     };
     bind();
   }
   async function saveCells(cells, msg, alasan) {
     const prev = cells.map(c => ({ c, old: A(c.d, c.u) }));
-    cells.forEach(c => { if (c.st === "X") { if (st.sched[c.d]) delete st.sched[c.d][c.u]; return; } const o = A(c.d, c.u); (st.sched[c.d] || (st.sched[c.d] = {}))[c.u] = { s: c.s, st: c.st, pg: c.st === "O" ? (c.pg != null ? pgSplit(c.pg)[0] : o && o.st === "O" ? o.pg || "" : "") : "", pgn: c.st === "O" ? (c.pg != null ? pgSplit(c.pg)[1] : o && o.st === "O" ? o.pgn || "" : "") : "", o: c.st === "L" ? (c.o != null ? c.o : o && o.st === c.st && o.s === c.s ? o.o || "" : "") : "", rq: c.rq != null ? c.rq : o && o.rq, n: o ? o.n : "", a: alasan || "" }; });
+    st.schedVer = (st.schedVer || 0) + 1; cells.forEach(c => { if (c.st === "X") { if (st.sched[c.d]) delete st.sched[c.d][c.u]; return; } const o = A(c.d, c.u); (st.sched[c.d] || (st.sched[c.d] = {}))[c.u] = { s: c.s, st: c.st, pg: c.st === "O" ? (c.pg != null ? pgSplit(c.pg)[0] : o && o.st === "O" ? o.pg || "" : "") : "", pgn: c.st === "O" ? (c.pg != null ? pgSplit(c.pg)[1] : o && o.st === "O" ? o.pgn || "" : "") : "", o: c.st === "L" ? (c.o != null ? c.o : o && o.st === c.st && o.s === c.s ? o.o || "" : "") : "", rq: c.rq != null ? c.rq : o && o.rq, n: o ? o.n : "", a: alasan || "" }; });
     render(); setSync("busy");
     try { await api("setCells", { cells, alasan: alasan || "" }); setSync("ok"); toast(msg || "Jadwal tersimpan ke Google Sheets."); }
     catch (e) {
@@ -2174,7 +2268,7 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
   // =====================================================================
   const KINDS = [["Off", "Off", "Libur di tanggal tertentu"], ["Cuti", "Cuti / ijin", "Cuti, sakit, ijin"], ["Tukar", "Tukar shift", "Bertukar dengan rekan"], ["Shift", "Minta shift", "Pilih shift tertentu"], ["TukarOff", "Tukar off", "Pindah hari off ke tanggal lain"], ["TukarLong", "Tukar long shift", "Beri ke rekan / pindah tanggal"]];
   const reqText = r => { const u = st.byU[r.Username], p = st.byU[r.Partner]; const nm = u ? u.surname : r.Username;
-    return r.Jenis === "Off" ? `${nm} minta off` : r.Jenis === "Cuti" ? `${nm} cuti / ijin` : r.Jenis === "Shift" ? `${nm} minta Shift ${r.Shift}` : r.Jenis === "TukarOff" ? `${nm} tukar off ${fmtDM(r.Tanggal)} → ${fmtDM(r.Tanggal2)}` : r.Jenis === "TukarLong" ? (r.Partner ? `${nm} memberi long shift ke ${p ? p.surname : r.Partner}` : `${nm} pindah long shift ${fmtDM(r.Tanggal)} → ${fmtDM(r.Tanggal2)}`) : `${nm} tukar shift dengan ${p ? p.surname : r.Partner}`; };
+    return r.Jenis === "Off" ? `${nm} minta off` : r.Jenis === "Cuti" ? `${nm} cuti / ijin` : r.Jenis === "Shift" ? `${nm} minta ${statusText(shiftReqOf(r.Shift), r.Tanggal, st.byU[r.Username])}` : r.Jenis === "TukarOff" ? `${nm} tukar off ${fmtDM(r.Tanggal)} → ${fmtDM(r.Tanggal2)}` : r.Jenis === "TukarLong" ? (r.Partner ? `${nm} memberi long shift ke ${p ? p.surname : r.Partner}` : `${nm} pindah long shift ${fmtDM(r.Tanggal)} → ${fmtDM(r.Tanggal2)}`) : `${nm} tukar shift dengan ${p ? p.surname : r.Partner}`; };
   const stPill = s => `<span class="pill ${{ Menunggu: "wait", Disetujui: "yes", Ditolak: "no" }[s] || "cx"}">${esc(s)}</span>`;
   // jumlah off seminggu (Minggu–Sabtu) bila tanggal d dijadikan off
   function weekOff(u, d, excludeId, workDay) {
@@ -2186,12 +2280,32 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
     const after = days.filter(x => { const a = A(x, u); return a && !off.has(x) && a.st !== "C"; }).length;
     return { off: off.size, from: ws, to: days[6], before, work: after, dates: [...off].sort() };
   }
+  // permintaan shift detail ("s:st:o")
+  const shiftReqOf = v => { const p = String(v || "1").split(":"), st0 = ["N", "L", "S"].includes(p[1]) ? p[1] : "N"; return { s: Math.min(4, Math.max(1, Number(p[0]) || 1)), st: st0, o: st0 === "L" ? p.slice(2).join(":") : "" }; };
+  function shiftReqOpts(ds, m) {
+    const sat = dow(parse(ds)) === 5 && !LIBUR[ds], g1 = [], g2 = [], v = (s, st0, o) => `${s}:${st0}:${o || ""}`;
+    const lab = (c, pre) => `${pre} · ${hours(ds, c, m)}`;
+    if (sat) {
+      [1, 2, 3, 4].forEach(k => g1.push([v(k, "N"), lab({ s: k, st: "N" }, `Shift ${k} normal`)]));
+      if (isOp(m) || sat3(m)) [1, 2, 3].forEach(k => g2.push([v(k, "S"), lab({ s: k, st: "S" }, `Shift ${k} + lembur (overtime Sabtu)`)]));
+    } else {
+      [1, 2, 3].forEach(k => g1.push([v(k, "N"), lab({ s: k, st: "N" }, `Shift ${k}`)]));
+      ["|17.30", "|19.30", "|21.00", "|23.30", "|01.00", "05.30|", "06.30|", "05.30|19.30"].forEach(o => { const c = { s: 1, st: "L", o }; g2.push([v(1, "L", o), `Shift 1 + lembur ${fmtJam(otMinutes(ds, c))} · ${hours(ds, c, m)}`]); });
+      g2.push([v(3, "L"), `Shift 2 long (3 jam) · ${hours(ds, { s: 3, st: "L" }, m)}`]);
+    }
+    return { g1, g2, sat };
+  }
+  function viewAttachment(id) { api("attachment", { id }).then(x => { if (!x.data) return toast("Lampiran kosong."); sheet(`<h3>Lampiran pengajuan</h3><img src="${x.data}" alt="Lampiran pengajuan" style="width:100%;border-radius:12px;display:block"><div class="sheet-acts"><a class="btn ghost" href="${x.data}" download="lampiran-${id}.jpg">${ic("download", 18)}Unduh</a><button class="btn pri" data-close>Tutup</button></div>`); }).catch(e => toast(e.message)); }
+  function compressImg(file, budget = 138000) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => { const im = new Image(); im.onload = () => {
+    let W = 1280, q = 0.78, out = ""; for (let t = 0; t < 12; t++) { const k = Math.min(1, W / Math.max(im.width, im.height)), c = document.createElement("canvas"); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+      const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height); out = c.toDataURL("image/jpeg", q); if (out.length <= budget) return res(out); if (q > 0.5) q -= 0.1; else W = Math.round(W * 0.8); }
+    rej(new Error("Gambar terlalu besar walau sudah dikompres.")); }; im.onerror = () => rej(new Error("File bukan gambar.")); im.src = r.result; }; r.onerror = () => rej(new Error("Gagal membaca file.")); r.readAsDataURL(file); }); }
   function reqCard(r, acts) {
     const a = A(r.Tanggal, r.Username);
     return `<div class="req ${r.Peringatan ? "warned" : ""}"><div class="top"><b>${esc(reqText(r))}</b>${stPill(r.Status)}</div>
       ${r.Peringatan ? `<div class="warn-box">${ic("warn", 18)}<span>${esc(r.Peringatan)}</span></div>` : ""}
       <p>${r.Jenis === "TukarLong" ? `Long shift <b>${fmtLong(r.Tanggal)}</b> (${esc(statusText(a, r.Tanggal, st.byU[r.Username]))}) ${r.Partner ? `diberikan ke <b>${esc((st.byU[r.Partner] || {}).surname || r.Partner)}</b> · jadwalnya: ${esc(statusText(A(r.Tanggal, r.Partner), r.Tanggal, st.byU[r.Partner]))}` : `dipindah ke <b>${fmtLong(r.Tanggal2)}</b> · jadwal saat ini: ${esc(statusText(A(r.Tanggal2, r.Username), r.Tanggal2, st.byU[r.Username]))}`}` : r.Jenis === "TukarOff" ? `Off <b>${fmtLong(r.Tanggal)}</b> → masuk (Shift ${esc(r.Shift || "1")}); off pindah ke <b>${fmtLong(r.Tanggal2)}</b> · jadwal saat ini: ${esc(statusText(A(r.Tanggal2, r.Username), r.Tanggal2, st.byU[r.Username]))}` : `${fmtLong(r.Tanggal)} · jadwal saat ini: ${esc(statusText(a, r.Tanggal, st.byU[r.Username]))}`}${r.Jenis === "Tukar" && st.byU[r.Partner] ? ` ↔ ${esc(st.byU[r.Partner].surname)}: ${esc(statusText(A(r.Tanggal, r.Partner), r.Tanggal))}` : ""}
-      ${r.Catatan ? `<br>“${esc(r.Catatan)}”` : ""}${r.Oleh ? `<br>${r.Status === "Disetujui" ? "Disetujui" : r.Status === "Ditolak" ? "Ditolak" : "Oleh"} ${esc(r.Oleh)} · ${esc(r.Diputuskan)}${r.CatatanAdmin ? ` — ${esc(r.CatatanAdmin)}` : ""}` : `<br><span style="color:var(--ink-3)">Diajukan ${esc(r.Dibuat)}</span>`}</p>
+      ${r.Catatan ? `<br>“${esc(r.Catatan)}”` : ""}${r.Lampiran ? `<br><button class="lnk" data-att="${r.ID}">${ic("file", 16)}Lihat lampiran</button>` : ""}${r.Oleh ? `<br>${r.Status === "Disetujui" ? "Disetujui" : r.Status === "Ditolak" ? "Ditolak" : "Oleh"} ${esc(r.Oleh)} · ${esc(r.Diputuskan)}${r.CatatanAdmin ? ` — ${esc(r.CatatanAdmin)}` : ""}` : `<br><span style="color:var(--ink-3)">Diajukan ${esc(r.Dibuat)}</span>`}</p>
       <div class="goto">${[r.Tanggal, r.Tanggal2 || null].filter(Boolean).map(d => `<button class="lnk" data-goto="${d}" data-gu="${r.Username}" data-rid="${r.ID}">${ic("cal", 16)}Lihat ${fmtDM(d)} di jadwal ›</button>`).join("")}</div>
       ${acts || ""}</div>`;
   }
@@ -2204,12 +2318,14 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
     el.innerHTML = `<div class="rqf-h"><span class="ava ${m.foto ? "ph" : ""}">${avaIn(m)}</span><span><b>${esc(reqText(r))}</b><small>${esc(r.Status)} · diajukan ${esc(String(r.Dibuat || "").slice(0, 16))}</small></span><button class="rqf-x" aria-label="Tutup">✕</button></div>
       <div class="rqf-b">${dates.map(d => { const a = A(d, r.Username); return `<div><small>${HR[dow(parse(d))]}, ${fmtDM(d)}</small><b>${esc(statusText(a, d, st.byU[r.Username]))}</b></div>`; }).join("")}${r.Partner && st.byU[r.Partner] ? `<div><small>${esc(st.byU[r.Partner].surname)} · ${fmtDM(r.Tanggal)}</small><b>${esc(statusText(A(r.Tanggal, r.Partner), r.Tanggal, st.byU[r.Partner]))}</b></div>` : ""}
         ${r.Catatan ? `<p>Catatan: ${esc(r.Catatan)}</p>` : ""}${r.Peringatan ? `<p class="warn">${ic("warn", 14)} ${esc(r.Peringatan)}</p>` : ""}<p class="hint" style="margin:4px 0 0;text-align:left">Ketuk judul untuk mengecilkan/membuka panel. Siluet bergaris putus-putus di papan = posisi yang diminta.</p></div>
+      ${r.Lampiran ? `<button class="lnk" data-att="${r.ID}" style="margin:2px 0 6px">${ic("file", 16)}Lihat lampiran</button>` : ""}
       ${r.Status === "Menunggu" && adm ? `<div class="rqf-a"><button class="btn ghost" data-no>Tolak</button><button class="btn ok" data-yes>Setujui</button></div>` : ""}`;
     document.body.appendChild(el);
     const place = () => { const nv = document.querySelector(".nav"), r2 = nv && nv.getBoundingClientRect(); el.style.bottom = (r2 && r2.height && r2.top < innerHeight ? Math.max(12, innerHeight - r2.top + 10) : 16) + "px"; };
     place(); addEventListener("resize", place);
     el.querySelector(".rqf-h").onclick = e => { if (!e.target.closest(".rqf-x")) el.classList.toggle("mini"); };
     el.querySelector(".rqf-x").onclick = () => { removeEventListener("resize", place); el.remove(); };
+    el.querySelectorAll("[data-att]").forEach(b => b.onclick = () => viewAttachment(b.dataset.att));
     if (el.querySelector("[data-yes]")) { el.querySelector("[data-yes]").onclick = async () => { el.remove(); await decide(id, true); }; el.querySelector("[data-no]").onclick = async () => { el.remove(); await decide(id, false); }; }
     document.querySelectorAll(`.nm.ghost[data-rqid="${id}"]`).forEach(n => { n.classList.add("flash"); setTimeout(() => n.classList.remove("flash"), 2600); });
   }
@@ -2248,7 +2364,9 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
         ${w && w.off >= 2 ? `<div class="warn-box">${ic("warn", 18)}<span><b>Off ${w.off}x dalam seminggu</b> (${fmtDM(w.from)} – ${fmtDM(w.to)}: ${w.dates.map(fmtDM).join(", ")}). Hari kerja minggu ini menjadi <b>${w.work} hari</b> (sebelumnya ${w.before}) dan perlu dihitung ulang. Pengajuan ini harus dikonfirmasi admin.</span></div>
           <label class="chk"><input type="checkbox" id="ack2"> Saya mengerti, off 2x minggu ini dan hari kerja akan dihitung ulang</label>` : ""}
         ${urgent ? `<div class="warn-box">${ic("clock", 18)}<span><b>Pengajuan mendadak</b> — kurang dari 24 jam sebelum shift. Alasan wajib diisi.</span></div>` : ""}
-        ${kind === "Shift" ? `<label class="fld"><span>Shift yang diminta</span><select class="ctl" id="rs"><option value="1">Shift 1 · 07.30–15.30</option><option value="2">Shift 2 · 15.30–23.30</option><option value="3">Shift 3 · 23.30–07.30</option>${dow(parse(ds)) === 5 ? `<option value="4">Shift 4 normal · 22.30–03.30</option>` : ""}</select></label>` : ""}
+        ${kind === "Shift" ? (() => { const o = shiftReqOpts(ds, st.byU[me]), curV = a && a.st !== "O" && a.st !== "C" ? `${a.s}:${a.st === "P" ? "L" : a.st}:${a.st === "P" ? "|17.30" : a.st === "L" ? a.o || "" : ""}` : "";
+          const opt = ([v, l]) => `<option value="${esc(v)}" ${v === curV ? "selected" : ""}>${esc(l)}</option>`;
+          return `<label class="fld"><span>Shift yang diminta · ${HARI[dow(parse(ds))]}${LIBUR[ds] ? " (tanggal merah)" : ""}</span><select class="ctl" id="rs"><optgroup label="${o.sat ? "Sabtu — jam normal" : "Tanpa lembur"}">${o.g1.map(opt).join("")}</optgroup>${o.g2.length ? `<optgroup label="${o.sat ? "Sabtu — dengan lembur" : "Dengan lembur / long"}">${o.g2.map(opt).join("")}</optgroup>` : ""}</select></label>`; })() : ""}
         ${kind === "TukarLong" ? (() => { const isL = a && (a.st === "L" || a.st === "P"), lm = st.rlm || "p", cand = partners.filter(m => { const b = A(ds, m.username); return b && b.st !== "O" && b.st !== "C" && b.st !== "L" && b.st !== "P"; });
           return `${!isL ? `<div class="warn-box">${ic("warn", 18)}<span>Tanggal ini bukan long shift / lembur Anda. Pilih tanggal yang jadwalnya <b>lembur</b> (Shift 1 lembur atau Shift 2 long).</span></div>` : ""}
           <div class="mini-seg rlm"><button type="button" data-rlm="p" class="${lm === "p" ? "on" : ""}">Berikan ke rekan</button><button type="button" data-rlm="d" class="${lm === "d" ? "on" : ""}">Pindah ke tanggal lain</button></div>
@@ -2256,6 +2374,7 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
             : `<label class="fld"><span>Long shift dipindah ke tanggal (Senin–Jumat)</span><input class="ctl" type="date" id="rd2" value="${d2}"></label>${d2 ? `<p class="info-line">Jadwal ${fmtDM(d2)}: <b>${esc(statusText(a2, d2, st.byU[me]))}</b>${a2 && (a2.st === "O" || a2.st === "C") ? " — harus hari masuk" : ""}</p>` : ""}`}`; })() : ""}
         ${kind === "Tukar" ? `<label class="fld"><span>Tukar dengan</span><select class="ctl" id="rp"><option value="">Pilih rekan…</option>${partners.map(m => `<option value="${m.username}">${esc(m.surname)} — ${esc(statusText(A(ds, m.username), ds))}</option>`).join("")}</select></label>` : ""}
         <label class="fld"><span>${urgent ? "Alasan (wajib)" : "Catatan / alasan"}</span><textarea class="ctl" id="rn" maxlength="300" placeholder="Contoh: acara keluarga"></textarea></label>
+        <div class="fld att-f"><span>Lampiran gambar (opsional)</span><div class="att-row"><label class="btn sm ghost">${ic("upload", 16)}${st.rimg ? "Ganti gambar" : "Pilih / foto gambar"}<input type="file" accept="image/*" id="rimg" hidden></label>${st.rimg ? `<img class="att-th" src="${st.rimg}" alt="Pratinjau lampiran"><button type="button" class="lnk" id="rimgX">Hapus</button>` : `<small class="muted">mis. surat dokter / undangan · dikompres otomatis</small>`}</div></div>
         <p class="err hide" id="re" role="alert"></p>
         <button class="btn-main" id="rsb">Kirim pengajuan ${ic("arrow", 20)}</button>
         <p class="hint">Pengajuan diputuskan oleh Admin / Super Admin. Setelah disetujui, jadwal berubah otomatis dan diberi tanda <b class="rqb">R</b>.</p></form>`;
@@ -2272,6 +2391,10 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
     const pg = $("#pg");
     pg.querySelectorAll("[data-rt]").forEach(b => b.onclick = () => { st.rtab = b.dataset.rt; renderReq(); });
     pg.querySelectorAll("[data-k]").forEach(b => b.onclick = () => { st.rkind = b.dataset.k; st.rdate = $("#rd").value; renderReq(); });
+    const keepF = () => { const k = {}; ["#rs", "#rp", "#rd2", "#rn"].forEach(q => { if ($(q)) k[q] = $(q).value; }); return () => Object.keys(k).forEach(q => { if ($(q)) $(q).value = k[q]; }); };
+    if ($("#rimg")) $("#rimg").onchange = async e => { const f = e.target.files[0]; if (!f) return; const back = keepF(); try { st.rimg = await compressImg(f); } catch (er) { return toast(er.message); } st.rdate = $("#rd").value; if ($("#rd2")) st.rdate2 = $("#rd2").value; renderReq(); back(); };
+    if ($("#rimgX")) $("#rimgX").onclick = () => { const back = keepF(); st.rimg = null; st.rdate = $("#rd").value; renderReq(); back(); };
+    pg.querySelectorAll("[data-att]").forEach(b => b.onclick = () => viewAttachment(b.dataset.att));
     pg.querySelectorAll("[data-rlm]").forEach(b => b.onclick = () => { st.rlm = b.dataset.rlm; st.rdate = $("#rd").value; renderReq(); });
     const ensure = async d => { if (d && st.range && (d < st.range[0] || d > st.range[1])) { try { await loadRange(d < st.range[0] ? d : st.range[0], d > st.range[1] ? d : st.range[1]); } catch (e) { } } };
     if ($("#rd")) $("#rd").onchange = async () => { st.rdate = $("#rd").value; await ensure(st.rdate); renderReq(); };
@@ -2281,7 +2404,7 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
     if ($("#maxTO")) $("#maxTO").onclick = editMaxTukarOff;
     if ($("#rf2")) $("#rf2").onsubmit = async e => {
       e.preventDefault(); const re = $("#re"), fail = m => { re.textContent = m; re.classList.remove("hide"); };
-      const req = { Jenis: st.rkind, Tanggal: $("#rd").value, Tanggal2: $("#rd2") ? $("#rd2").value : "", Shift: $("#rs") ? $("#rs").value : "", Partner: $("#rp") ? $("#rp").value : "", Catatan: $("#rn").value.trim() };
+      const req = { Jenis: st.rkind, Tanggal: $("#rd").value, Tanggal2: $("#rd2") ? $("#rd2").value : "", Shift: $("#rs") ? $("#rs").value : "", Partner: $("#rp") ? $("#rp").value : "", Catatan: $("#rn").value.trim(), Lampiran: st.rimg || "" };
       if (req.Jenis === "TukarOff") { const aa = A(req.Tanggal, me), bb = A(req.Tanggal2, me);
         if (!aa || aa.st !== "O") return fail("Tanggal pertama harus hari off Anda.");
         if (!req.Tanggal2) return fail("Pilih tanggal off yang baru."); if (req.Tanggal2 < TODAY()) return fail("Tanggal off baru sudah lewat.");
@@ -2297,7 +2420,7 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
       if (req.Jenis !== "TukarOff" && isUrgent(req.Tanggal, A(req.Tanggal, me), null, st.byU[me]) && !req.Catatan) return fail("Pengajuan mendadak wajib diisi alasannya.");
       const ack = $("#ack2"); if (ack && !ack.checked) return fail("Centang konfirmasi off 2x seminggu terlebih dahulu.");
       $("#rsb").disabled = true;
-      try { await api("createRequest", { req, ackOff2: !!ack }); await loadReqs(); st.rtab = "hist"; st.rdate = null; st.rdate2 = null; st.toQuota = null; render(); toast(ack ? "Pengajuan terkirim — admin akan mengonfirmasi off 2x." : "Pengajuan terkirim. Menunggu persetujuan."); }
+      try { await api("createRequest", { req, ackOff2: !!ack }); await loadReqs(); st.rtab = "hist"; st.rdate = null; st.rdate2 = null; st.toQuota = null; st.rimg = null; render(); toast(ack ? "Pengajuan terkirim — admin akan mengonfirmasi off 2x." : "Pengajuan terkirim. Menunggu persetujuan."); }
       catch (er) { if (er.code === "OFF2") { st.rdate = req.Tanggal; st.rdate2 = req.Tanggal2 || st.rdate2; renderReq(); toast("Off 2x dalam seminggu — centang konfirmasi."); return; } fail(er.message); $("#rsb").disabled = false; }
     };
     pg.querySelectorAll("[data-cancel]").forEach(b => b.onclick = async () => { if (!(await confirmBox("Batalkan pengajuan?", "Pengajuan ini akan dibatalkan.", "Batalkan"))) return; try { await api("cancelRequest", { id: b.dataset.cancel }); await loadReqs(); render(); toast("Pengajuan dibatalkan."); } catch (e) { toast(e.message); } });
@@ -2492,7 +2615,8 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
     sheet(`<h3>Panduan aplikasi Shift P3</h3><p class="sub">Versi ${APP_VERSION}. Panduan lengkap (PDF) bisa diminta ke Super Admin.</p>
       ${sec("1. Masuk & ganti password", `<ol class="steps"><li>Username = nama panggilan (contoh <b>katoni</b>).</li><li>Password awal diberikan Super Admin. Saat login pertama wajib membuat password baru (min. 6 karakter).</li><li>Lupa password: minta Super Admin menekan <b>Reset password</b>.</li><li>Belum punya akun: <b>Masuk sebagai tamu</b> › <b>Minta akun</b>.</li></ol>`, true)}
       ${sec("Dashboard (v0.4)", `<ol class="steps"><li>Kartu biru: ketuk <b>Shift 1/2/3</b> untuk melihat semua orang di shift itu, lengkap dengan jabatan, tim, dan jam. Ketuk <b>Off · Cuti</b> untuk daftar yang libur.</li><li><b>Geser kartu ke kiri/kanan</b> (atau tombol ‹ ›, atau ketuk tanggal di "7 hari ke depan") untuk melihat siapa yang masuk besok sampai 6 hari ke depan.</li><li>Tombol <b>Semua / P3A / P3B</b> memisahkan area. Titik kuning = P3A, oranye = P3B, biru = leader.</li><li>Kotak ringkasan periode (hari kerja, lembur hari biasa, overtime Sabtu, lembur Minggu, shift malam, off, cuti) bisa diketuk untuk melihat tanggal-tanggalnya; ketuk tanggal untuk membuka jadwal hari itu.</li></ol>`)}
-      ${sec("Baru di v1.7", `<ol class="steps"><li><b>Kosongkan nama</b> (Admin): tekan-tahan / seret nama lalu lepas di luar kolom harinya → Kosongkan. Bisa juga ketuk nama → Status <b>Kosong</b>, atau pilih "— kosong —" di Atur jadwal per hari.</li><li><b>Warna tukar tanggal merah</b>: yang masuk di hari besar dan off penggantinya diberi bingkai &amp; titik warna yang sama (tiap tanggal merah warnanya berbeda).</li><li><b>Akhir kontrak</b> (Super Admin, form member): setelah tanggal itu akun otomatis nonaktif — tidak bisa masuk, tidak tampil di jadwal, dan tidak masuk rekap payroll.</li><li><b>Pilih Off langsung tukar off</b>: saat memilih status Off, pilihan pengganti (Otomatis / tanggal libur yang dikerjakan / tanggal lain) dan catatan langsung muncul.</li><li><b>Cuti bersama libur / masuk</b> (Admin): menu Akun › Cuti bersama — centang = ikut libur, tidak dicentang = masuk kerja biasa.</li></ol>`, true)}
+      ${sec("Baru di v1.8", `<ol class="steps"><li><b>Update otomatis</b>: tidak ada lagi tombol "Perbarui" — aplikasi memuat ulang sendiri saat tidak ada formulir yang terbuka.</li><li><b>Monitor › Kecukupan orang</b>: tombol <b>Lihat di jadwal</b> langsung membuka tanggal & shift yang kurang orang.</li><li><b>Kosongkan jadwal</b> (Admin) di Bulanan / Mingguan / Harian: pilih tanggal + area (P3A, P3B, Shift Leader, AM/Admin/Gudang).</li><li><b>Alt + klik</b> nama di jadwal = hapus orang itu dari hari itu.</li><li><b>Riwayat &amp; undo</b>: tombol <b>Undo</b> di jadwal / menu Akun — kembalikan hingga 500 perubahan terakhir.</li><li><b>Log perubahan jadwal</b>: siapa mengubah jadwal siapa, kapan, dari → ke, dan alasannya — filter nama, pengubah, waktu, tanggal jadwal (tombol di jadwal, Monitor, menu Akun, dan di detail nama). Member melihat perubahan jadwalnya sendiri.</li><li><b>Kosongkan</b> per minggu di tampilan Bulanan.</li><li><b>Lampiran gambar</b> di pengajuan (mis. surat dokter), di bawah kolom alasan.</li><li><b>Tukar off</b>: hari masuk mengikuti aturan hari off-nya (jam, lembur, payroll).</li><li><b>Saya</b> (Super Admin): pilih nama untuk melihat urutan shift sebulan + tombol kembali ke nama sendiri.</li><li><b>Minta shift</b> detail per hari: tanpa lembur / dengan lembur (jam) / Shift 2 long; Sabtu normal / overtime.</li><li><b>Payroll bulanan</b>: catatan khusus tukar hari tanggal merah (mis. 25 Des, 5 Jan).</li></ol>`, true)}
+      ${sec("Baru di v1.7", `<ol class="steps"><li><b>Kosongkan nama</b> (Admin): tekan-tahan / seret nama lalu lepas di luar kolom harinya → Kosongkan. Bisa juga ketuk nama → Status <b>Kosong</b>, atau pilih "— kosong —" di Atur jadwal per hari.</li><li><b>Warna tukar tanggal merah</b>: yang masuk di hari besar dan off penggantinya diberi bingkai &amp; titik warna yang sama (tiap tanggal merah warnanya berbeda).</li><li><b>Akhir kontrak</b> (Super Admin, form member): setelah tanggal itu akun otomatis nonaktif — tidak bisa masuk, tidak tampil di jadwal, dan tidak masuk rekap payroll.</li><li><b>Pilih Off langsung tukar off</b>: saat memilih status Off, pilihan pengganti (Otomatis / tanggal libur yang dikerjakan / tanggal lain) dan catatan langsung muncul.</li><li><b>Cuti bersama libur / masuk</b> (Admin): menu Akun › Cuti bersama — centang = ikut libur, tidak dicentang = masuk kerja biasa.</li></ol>`)}
       ${sec("Baru di v1.6", `<ol class="steps"><li><b>Tanggal merah = seperti hari Minggu</b>: seharusnya off. Yang masuk mendapat libur pengganti di hari lain; tanpa pengganti dihitung <b>lembur hari libur</b> (Monitor & rupiah memakai kelipatan hari libur). Di "Atur jadwal per hari" ada tombol <b>Jadikan semua off</b>.</li><li><b>Catatan off pengganti</b>: ketuk nama yang off → isi catatan. Off bisa direferensikan ke Minggu / tanggal merah di <b>minggu lain</b> (pilih "Tanggal lain…").</li><li><b>Tukar long shift</b> di menu Request: berikan ke rekan yang masuk di tanggal itu, atau pindahkan ke tanggal lain (Senin–Jumat).</li><li><b>Member</b>: ketuk nama sendiri di jadwal → pilih Minta off / Cuti / Ganti shift / Tukar shift / Tukar off / Tukar long.</li><li><b>Ekspor mingguan format payroll</b>: Ekspor › "Excel format payroll (minggu ini)" — tanggal 1–akhir bulan, hanya minggu terpilih yang diisi.</li><li><b>Monitor</b>: filter Periode gaji / Minggu / Tanggal (bebas) / 1 Tahun.</li></ol>`)}
       ${sec("Baru di v1.2", `<ol class="steps"><li><b>Foto akun sendiri</b>: buka menu Akun lalu ketuk foto/inisial untuk mengunggah foto.</li><li><b>Harian Lepas (HL)</b>: anggota HL (mis. Adit) memakai tarif lembur flat per jam tanpa kelipatan — diatur di Monitor › Konversi rupiah.</li><li><b>Kelipatan lembur</b> sekarang terpisah: Senin–Jumat, Sabtu, dan Minggu tanpa libur pengganti.</li></ol>`)}
       ${sec("Baru di v1.1", `<ol class="steps"><li><b>Animasi loading retro</b> setiap sinkron data / pindah periode: montir memalu mesin, mesin hidup berasap saat selesai. Ketuk animasi untuk mengecilkannya.</li><li><b>Siluet pengajuan</b>: pengajuan yang menunggu tampil sebagai kotak bergaris putus-putus di posisi yang diminta (tanggal & shift tujuan).</li><li><b>Lihat di jadwal</b> dari kartu pengajuan membuka papan di tanggal itu dengan panel <b>Setujui / Tolak</b> di bawah, sehingga kondisi shift tetap terlihat. Siluet di papan juga bisa diketuk.</li><li><b>Lembur Sabtu</b>: pukul 11.30–12.30 adalah istirahat (bukan lembur) — Shift 1 lembur Sabtu dihitung 2 jam, Shift 2/3 3 jam.</li></ol>`)}
@@ -2503,7 +2627,7 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
       ${sec("Baru di v0.5", `<ol class="steps"><li><b>Bulanan › Mingguan</b>: jadwal sebulan ditampilkan dengan template mingguan (Shift 1/2/3 per tim), minggu demi minggu. Tombol <b>Payroll</b> kembali ke format payroll.</li><li><b>Admin</b>: tekan-tahan nama di papan mingguan/harian (di komputer: klik lalu seret), lalu geser ke kolom Shift lain di <b>hari yang sama</b>. Perubahan &lt; 24 jam sebelum shift tetap wajib diberi alasan.</li><li><b>Sabtu leader</b> (menu Member atau Jadwal › Bulanan, Admin/Super Admin): shift leader &amp; Ast. Manager diatur <b>Normal</b> (Sabtu 5 jam, bisa lembur) atau <b>Grup A–D</b> (Sabtu 07.00–15.00 hanya saat giliran: A 21 Nov, B 28 Nov, C 5 Des, D 12 Des, lalu berulang). Setelah disimpan, giliran bisa langsung diterapkan ke jadwal.</li></ol>`)}
       ${sec("2. Melihat jadwal", `<ol class="steps"><li><b>Bulanan</b> = format payroll (angka shift per tanggal). <b>Mingguan</b>/<b>Harian</b> = format draft (Shift 1/2/3 per tim), urutan Minggu → Sabtu. <b>Saya</b> = kalender pribadi.</li><li>Warna: hijau muda = long shift, oranye muda = off, oranye = cuti, hijau terang = overtime Sabtu, ungu = Shift 4 normal.</li><li>Tanda <b class="rqb">R</b> = jadwal dari permintaan member; <b class="rqb p">R</b> = pengajuan masih menunggu; <b class="why">!</b> = perubahan mendadak (ketuk nama untuk melihat alasannya).</li><li>Ketuk nama untuk melihat jam kerja. Tombol <b>Ekspor</b> = Excel / JPG / PDF.</li></ol>`)}
       ${sec("3. Mengajukan off / cuti / tukar / minta shift", `<ol class="steps"><li>Menu <b>Request</b> › pilih jenis › tanggal › catatan › <b>Kirim</b>.</li><li>Off 2x dalam seminggu (Minggu–Sabtu) akan muncul peringatan; wajib dicentang dan dikonfirmasi admin karena hari kerja dihitung ulang.</li><li>Pengajuan kurang dari 24 jam sebelum shift wajib diisi alasannya.</li><li>Status bisa dilihat di <b>Riwayat saya</b>; hasilnya juga masuk notifikasi (ikon lonceng).</li></ol>`)}
-      ${sec("4. Notifikasi & update", `<ol class="steps"><li>Ikon lonceng: jadwal minggu sudah final, jadwal Anda diubah, keputusan pengajuan.</li><li>Bila muncul <b>Versi baru aplikasi tersedia</b>, ketuk <b>Perbarui</b>.</li></ol>`)}
+      ${sec("4. Notifikasi & update", `<ol class="steps"><li>Ikon lonceng: jadwal minggu sudah final, jadwal Anda diubah, keputusan pengajuan.</li><li>Aplikasi <b>diperbarui otomatis</b> (memuat ulang sendiri saat tidak ada formulir yang terbuka). Versi lama: bila muncul <b>Versi baru aplikasi tersedia</b>, ketuk <b>Perbarui</b>.</li></ol>`)}
       ${sec("5. Admin & Super Admin", `<ol class="steps"><li>Ketuk nama di jadwal untuk mengubah shift/status. Perubahan &lt; 24 jam sebelum shift wajib diberi alasan dan member diberi notifikasi.</li><li><b>Atur per hari</b> dan <b>Salin minggu lalu</b> untuk mengisi cepat; <b>Submit final</b> bila jadwal minggu sudah fix (semua member dapat notifikasi, bisa dibagikan ke WhatsApp).</li><li><b>Request › Persetujuan</b>: setujui / tolak; off 2x wajib dikonfirmasi.</li><li><b>Impor Excel</b> (Jadwal › Bulanan): file draft "Shift Maintenance" atau "Shift Payroll".</li><li>Super Admin: menu <b>Member</b> untuk tambah/ubah akun, otoritas, reset password, dan <b>Permintaan akun</b> dari tamu.</li></ol>`)}
       <div class="sheet-acts"><button class="btn pri" data-close>Tutup</button></div>`);
   }
@@ -2518,13 +2642,14 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
         <dl class="kv"><dt>Username</dt><dd>${esc(m.username)}</dd><dt>No. Reg</dt><dd>${esc(m.noReg)}</dd><dt>Jabatan</dt><dd>${esc(m.jabatan)}</dd><dt>Bagian</dt><dd>${esc(m.bagian)}</dd><dt>Area</dt><dd>${esc(m.area)}</dd><dt>Otoritas</dt><dd><span class="pill ${ROLE_CLS[m.otoritas]}">${esc(m.otoritas)}</span></dd></dl></div>
       <div class="sec-h"><h2>Pengaturan</h2></div>
       <div class="menu-l">
+        <button id="aLg"><span class="ic teal">${ic("file", 20)}</span><span>Log perubahan jadwal<small>${lvl() >= 2 ? "Pantau siapa mengubah jadwal, kapan, dan alasannya" : "Perubahan pada jadwal Anda"}</small></span></button>
         <button id="aPw"><span class="ic blue">${ic("key", 20)}</span><span>Ganti password<small>Minimal 6 karakter</small></span></button>
         <button id="aNt"><span class="ic orange">${ic("bell", 20)}</span><span>Notifikasi<small>${st.unread ? st.unread + " belum dibaca" : "Tidak ada yang baru"}</small></span></button>
         <button id="aRem"><span class="ic navy">${ic("clock", 20)}</span><span>Pengingat shift &amp; notifikasi HP<small>${remCfg().on ? "Aktif · " + minLabel(remCfg().min) + " sebelum masuk" + (remCfg().fixOn ? " + pukul " + remCfg().fixTime : "") : "Mati — ketuk untuk menyalakan"}</small></span></button>
         ${adm ? `<button id="aCB"><span class="ic red">${ic("cal", 20)}</span><span>Cuti bersama — libur / masuk<small>${CB_MASUK.length ? CB_MASUK.length + " tanggal cuti bersama tetap masuk kerja" : "Semua cuti bersama = libur (tanggal merah)"}</small></span></button>
         <button id="aPay"><span class="ic green">${ic("file", 20)}</span><span>Impor jadwal dari Excel<small>Format draft jadwal (Shift Maintenance) atau Shift Payroll</small></span></button>
         <button id="aImp"><span class="ic teal">${ic("upload", 20)}</span><span>Impor jadwal dari Papan Shift<small>File cadangan .json dari aplikasi Papan Shift di PC</small></span></button>
-        <button id="aLog"><span class="ic pink">${ic("history", 20)}</span><span>Riwayat perubahan jadwal<small>Termasuk perubahan mendadak + alasan</small></span></button>` : ""}
+        <button id="aLog"><span class="ic pink">${ic("history", 20)}</span><span>Riwayat &amp; undo<small>500 perubahan terakhir · bisa dibatalkan (undo)</small></span></button>` : ""}
         <button id="aSrv"><span class="ic violet">${ic("server", 20)}</span><span>Penyimpanan data<small>${mode() === "demo" ? "Mode demo — data hanya di perangkat ini" : "Google Spreadsheet"}</small></span></button>
         <button id="aGuide"><span class="ic green">${ic("file", 20)}</span><span>Panduan aplikasi<small>Cara memakai Shift P3</small></span></button>
         <button id="aIns"><span class="ic orange">${ic("phone", 20)}</span><span>Pasang di HP<small>Tambahkan ke layar utama Android / iPhone</small></span></button>
@@ -2534,6 +2659,7 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
     bindHead();
     bindPhoto($("#pg .prof"), () => { if (st.tab === "akun") renderAkun(); });
     $("#aPw").onclick = () => showChangePw(false);
+    if ($("#aLg")) $("#aLg").onclick = () => logSheet();
     if ($("#aCB")) $("#aCB").onclick = cutiBersamaSheet;
     $("#aNt").onclick = notifSheet; $("#aGuide").onclick = guideSheet; $("#aRem").onclick = reminderSheet;
     $("#aOut").onclick = async () => { if (await confirmBox("Keluar dari aplikasi?", "Anda perlu login lagi untuk membuka jadwal.", "Keluar")) logout(); };
@@ -2558,13 +2684,53 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
       <div class="sheet-acts"><button class="btn pri" data-close>Mengerti</button></div>`);
     if ($("#instGo", s)) $("#instGo", s).onclick = () => { closeSheet(); doInstall(); };
   }
+  // LOG PERUBAHAN — memantau siapa mengubah jadwal siapa, kapan, dari → ke (Admin: semua; member: jadwalnya sendiri)
+  async function logSheet(pre) {
+    const adm = lvl() >= 2 && !st.guest, f = Object.assign({ u: "", by: "", per: "7", q: "", dFrom: "", dTo: "" }, st.logF || {}, pre || {}); st.logF = f;
+    const wFrom = () => f.per === "all" ? "" : iso(addDays(parse(TODAY()), -(Number(f.per) - 1)));
+    const s = sheet(`<h3>Log perubahan jadwal</h3><p class="sub">${adm ? "Siapa mengubah jadwal siapa, kapan, dan dari apa ke apa." : "Perubahan pada jadwal Anda."} Ketuk baris untuk membuka tanggalnya di jadwal.</p>
+      <div class="lg-f">${adm ? `<label class="fld"><span>Nama</span><select class="ctl" id="lgU"><option value="">Semua nama</option>${st.members.slice().sort((p, q) => p.surname.localeCompare(q.surname)).map(m => `<option value="${m.username}" ${m.username === f.u ? "selected" : ""}>${esc(m.surname)}</option>`).join("")}</select></label>
+        <label class="fld"><span>Diubah oleh</span><select class="ctl" id="lgB"><option value="">Semua</option></select></label>` : ""}
+        <label class="fld"><span>Waktu perubahan</span><select class="ctl" id="lgP">${[["1", "Hari ini"], ["7", "7 hari terakhir"], ["30", "30 hari terakhir"], ["90", "90 hari terakhir"], ["all", "Semua"]].map(([v, l]) => `<option value="${v}" ${v === f.per ? "selected" : ""}>${l}</option>`).join("")}</select></label>
+        <label class="fld"><span>Tanggal jadwal</span><span class="lg-d"><input class="ctl" type="date" id="lgDF" value="${f.dFrom}" aria-label="Tanggal jadwal dari"><input class="ctl" type="date" id="lgDT" value="${f.dTo}" aria-label="Tanggal jadwal sampai"></span></label>
+        <label class="fld lg-q"><span>Cari</span><input class="ctl" id="lgQ" value="${esc(f.q)}" placeholder="alasan, shift, nama…"></label></div>
+      <div id="lgOut"><p class="hint">Memuat…</p></div>
+      <div class="sheet-acts">${adm ? `<button class="btn ghost" id="lgUndo">${ic("history", 18)}Undo…</button>` : ""}<button class="btn pri" data-close>Tutup</button></div>`);
+    const nm = u => { const m = st.byU[u]; return m ? m.surname : u === "*" ? "Banyak orang" : u; };
+    const load = async () => {
+      const out = $("#lgOut", s); if (!out) return; out.innerHTML = `<p class="hint">Memuat…</p>`;
+      try { const r = await api("changes", { u: f.u, by: f.by, wFrom: wFrom(), dFrom: f.dFrom, dTo: f.dTo, q: f.q, limit: 500 });
+        if ($("#lgB", s) && $("#lgB", s).options.length <= 1) $("#lgB", s).innerHTML = `<option value="">Semua</option>` + r.editors.map(e => `<option value="${esc(e)}" ${e === f.by ? "selected" : ""}>${esc(e)}</option>`).join("");
+        const byEd = {}; r.rows.forEach(x => byEd[x.Oleh] = (byEd[x.Oleh] || 0) + 1);
+        out.innerHTML = `<p class="info-line"><b>${r.total}</b> perubahan${r.total > r.rows.length ? ` (ditampilkan ${r.rows.length} terbaru)` : ""}${adm && Object.keys(byEd).length ? ` · ${Object.entries(byEd).sort((p, q) => q[1] - p[1]).slice(0, 5).map(([e, n]) => `${esc(e)} ${n}`).join(" · ")}` : ""}</p>
+          <div class="lg-t">${r.rows.map(x => `<button class="lg-r ${x.Batal ? "undone" : ""}" ${x.Tanggal ? `data-lgd="${x.Tanggal}" data-lgu="${esc(x.Username)}"` : ""}><span class="lg-w"><b>${`${fmtDM(x.Waktu.slice(0, 10))} ${esc(x.Waktu.slice(11, 16))}`}</b><small>${esc(x.Oleh || "-")}</small></span>
+            <span class="lg-m"><b>${esc(nm(x.Username))}${x.Tanggal ? ` · ${fmtShort(x.Tanggal)}` : ""}</b><span>${esc(x.Dari || "kosong")} <i>→</i> ${esc(x.Ke)}${x.Mendadak ? ` <span class="urg">Mendadak</span>` : ""}${x.Batal ? ` <span class="pill off">dibatalkan</span>` : ""}</span>${x.Alasan ? `<small>Alasan: ${esc(x.Alasan)}</small>` : ""}</span></button>`).join("") || `<div class="empty">Tidak ada perubahan untuk filter ini.</div>`}</div>`;
+        out.querySelectorAll("[data-lgd]").forEach(b => b.onclick = () => { closeSheet(); gotoDate(b.dataset.lgd, b.dataset.lgu); });
+      } catch (e) { out.innerHTML = `<p class="err">${esc(e.message)}</p>`; } };
+    const pull = () => { if ($("#lgU", s)) f.u = $("#lgU", s).value; if ($("#lgB", s)) f.by = $("#lgB", s).value; f.per = $("#lgP", s).value; f.dFrom = $("#lgDF", s).value; f.dTo = $("#lgDT", s).value; f.q = $("#lgQ", s).value.trim(); st.logF = f; load(); };
+    s.querySelectorAll("#lgU, #lgB, #lgP, #lgDF, #lgDT").forEach(x => x.onchange = pull);
+    let qt; $("#lgQ", s).oninput = () => { clearTimeout(qt); qt = setTimeout(pull, 400); };
+    if ($("#lgUndo", s)) $("#lgUndo", s).onclick = () => { closeSheet(); changeLog(); };
+    load();
+  }
+  // riwayat perubahan + undo (hingga 500 log terakhir)
   async function changeLog() {
-    try {
-      const r = await api("changes");
-      sheet(`<h3>Riwayat perubahan jadwal</h3><p class="sub">200 perubahan terakhir. <b class="urg">Mendadak</b> = kurang dari 24 jam sebelum shift.</p>
-        <div class="list">${r.rows.map(x => { const m = st.byU[x.Username]; return `<div class="logr"><b>${esc(m ? m.surname : x.Username)} · ${x.Tanggal ? fmtShort(x.Tanggal) : ""}</b> ${esc(x.Dari)} → ${esc(x.Ke)} ${x.Mendadak ? `<span class="urg">Mendadak</span>` : ""}<small>${esc(x.Waktu)} · ${esc(x.Oleh)}${x.Alasan ? " · " + esc(x.Alasan) : ""}</small></div>`; }).join("") || `<div class="empty">Belum ada perubahan.</div>`}</div>
-        <div class="sheet-acts"><button class="btn pri" data-close>Tutup</button></div>`);
-    } catch (e) { toast(e.message); }
+    let r; try { r = await api("changes"); } catch (e) { return toast(e.message); }
+    const groups = []; r.rows.forEach(x => { const k = x.Grup || ("w" + x.Waktu + x.Oleh); let g = groups.find(y => y.k === k); if (!g) groups.push(g = { k, grup: x.Grup, rows: [], w: x.Waktu, by: x.Oleh }); g.rows.push(x); });
+    const nm = u => { const m = st.byU[u]; return m ? m.surname : u === "*" ? "Banyak" : u; };
+    const s = sheet(`<h3>Riwayat &amp; undo</h3><p class="sub">${r.rows.length} perubahan terakhir (maks. 500). <b>Undo sampai sini</b> mengembalikan jadwal ke kondisi sebelum perubahan itu — semua perubahan yang lebih baru ikut dibatalkan. <b class="urg">Mendadak</b> = kurang dari 24 jam sebelum shift.</p>
+      <button class="lnk" id="toLog" style="margin:-4px 0 8px">${ic("file", 16)}Buka log perubahan lengkap (filter nama / pengubah / tanggal) ›</button>
+      ${groups.some(g => g.rows.some(x => x.Undo)) ? `<button class="btn pri" id="undoLast" style="width:100%;margin-bottom:10px">${ic("history", 18)}Undo perubahan terakhir</button>` : ""}
+      <div class="list undo-l">${groups.map(g => { const can = g.grup && g.rows.some(x => x.Undo), done = g.rows.every(x => x.Batal);
+        return `<div class="ug ${done ? "done" : ""}"><div class="ug-h"><span><b>${esc(g.w)}</b> · ${esc(g.by)} · ${g.rows.length} perubahan${done ? ` · <span class="pill off">dibatalkan</span>` : ""}</span>${can ? `<button class="btn sm ghost" data-ug="${esc(g.grup)}">Undo sampai sini</button>` : /^U/.test(g.grup || "") ? `<small class="muted">hasil undo</small>` : !done ? `<small class="muted">tidak bisa di-undo</small>` : ""}</div>
+          ${g.rows.slice(0, 6).map(x => `<div class="logr"><b>${esc(nm(x.Username))} · ${x.Tanggal ? fmtShort(x.Tanggal) : ""}</b> ${esc(x.Dari)} → ${esc(x.Ke)} ${x.Mendadak ? `<span class="urg">Mendadak</span>` : ""}${x.Alasan ? `<small>${esc(x.Alasan)}</small>` : ""}</div>`).join("")}${g.rows.length > 6 ? `<small class="muted">+${g.rows.length - 6} lainnya</small>` : ""}</div>`; }).join("") || `<div class="empty">Belum ada perubahan.</div>`}</div>
+      <div class="sheet-acts"><button class="btn pri" data-close>Tutup</button></div>`);
+    const doUndo = async (grup, label) => { const idx = groups.findIndex(g => g.grup === grup), n = groups.slice(0, idx + 1).filter(g => g.rows.some(x => x.Undo)).length;
+      if (!(await confirmBox("Undo perubahan?", `${label}${n > 1 ? ` — ${n} kelompok perubahan (termasuk yang lebih baru)` : ""} akan dibatalkan.`, "Undo"))) return;
+      try { const x = await api("undo", { grup }); closeSheet(); toast(`Undo selesai: ${x.n} jadwal dikembalikan${x.skipped ? ` (${x.skipped} log impor/sinkron dilewati)` : ""}.`); await loadRange(st.range[0], st.range[1], true); render(); } catch (e) { toast(e.message); } };
+    s.querySelectorAll("[data-ug]").forEach(b => b.onclick = () => doUndo(b.dataset.ug, "Perubahan ini"));
+    if ($("#toLog", s)) $("#toLog", s).onclick = () => { closeSheet(); logSheet(); };
+    if ($("#undoLast", s)) $("#undoLast", s).onclick = () => { const g = groups.find(g => g.grup && g.rows.some(x => x.Undo)); if (g) doUndo(g.grup, `Perubahan terakhir (${g.w}, ${g.by})`); };
   }
   const ALIAS = { triyuanto: "tri", dzafi: "dzafikri", rizyad: "risyad", jalil: "djalil" };
   function loadScript(src, test) { return new Promise((res, rej) => { if (test()) return res(); const s = document.createElement("script"); s.src = src; s.onload = () => test() ? res() : rej(new Error("Pustaka gagal dimuat.")); s.onerror = () => rej(new Error("Pustaka gagal dimuat. Periksa koneksi internet.")); document.head.appendChild(s); }); }
@@ -2710,7 +2876,8 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
           const c = payCodeX(ds, A(ds, m.username), m);
           if (c.v !== "") x.value = c.v; if (c.f) x.fill = fillX(c.f);
           { const a0 = A(ds, m.username); if (a0 && (a0.st === "L" || a0.st === "P") && a0.s === 1 && dow(parse(ds)) !== 5) { const o = otOf(a0); x.note = `Lembur ${o.e || "-"}|${o.x || "-"} (${fmtJam(otMinutes(ds, a0))})`; }
-            if (a0 && a0.st === "O" && (a0.pg || a0.pgn)) x.note = `Off pengganti${a0.pg ? " masuk " + fmtDM(a0.pg) : ""}${a0.pgn ? ": " + a0.pgn : ""}`; }
+            if (a0 && a0.st === "O" && (a0.pg || a0.pgn)) x.note = `Off pengganti${a0.pg ? " masuk " + fmtDM(a0.pg) : ""}${a0.pgn ? ": " + a0.pgn : ""}`;
+            const hs = holSwap(ds, m.username); if (hs) x.note = hs === ds ? `Tukar hari: masuk ${holOf(hs).n} (${fmtDM(hs)}) → libur pengganti ${fmtDM(compOff(hs, m.username))}` : `Tukar hari: off pengganti tanggal merah ${fmtDM(hs)} (${holOf(hs).n})${a0 && a0.pgn ? " — " + a0.pgn : ""}`; }
           x.font = { name: "Aptos Narrow", size: 7, bold: c.f === PAY.req }; x.alignment = { horizontal: "center", vertical: "middle" }; x.border = BORDER;
         }
         [2, 3].forEach(cc => { const x = ws.getCell(r, cc); x.font = { name: "Aptos Narrow", size: 9 }; x.alignment = { vertical: "middle" }; x.border = BORDER; });
