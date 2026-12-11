@@ -601,7 +601,7 @@ th.mw.hsh{box-shadow:inset 0 -3px 0 var(--hc)} th.mw .hs-hb{display:block;font-s
 .lg-m{display:flex;flex-direction:column;gap:1px;font-size:13px;flex:1} .lg-m i{font-style:normal;color:var(--ink-3)} .lg-m small{color:var(--ink-2);font-size:12px}
 .mon-lg{padding:6px;display:flex;flex-direction:column;gap:6px}
 /* v1.9 foto: atur posisi + pratinjau */
-.pe-stage{position:relative;width:min(300px,78vw);aspect-ratio:1;margin:6px auto 10px;border-radius:14px;overflow:hidden;background:#0f1733;touch-action:none;cursor:grab;user-select:none}
+.pe-stage{position:relative;width:min(300px,78vw);height:min(300px,78vw);margin:6px auto 10px;border-radius:14px;overflow:hidden;background:#0f1733;touch-action:none;cursor:grab;user-select:none}
 .pe-stage:active{cursor:grabbing}
 .pe-stage canvas{width:100%;height:100%;display:block}
 .pe-mask{position:absolute;inset:0;border-radius:32%;box-shadow:0 0 0 999px rgba(10,16,40,.6),inset 0 0 0 2px rgba(255,255,255,.9);pointer-events:none}
@@ -622,11 +622,12 @@ th.mw.hsh{box-shadow:inset 0 -3px 0 var(--hc)} th.mw .hs-hb{display:block;font-s
 .pv-top small{opacity:.7;flex:1} .pv-x{margin-left:auto;background:rgba(255,255,255,.14);color:#fff;border:0;width:40px;height:40px;border-radius:50%;font-size:18px;cursor:pointer}
 .pv-st{flex:1;display:grid;place-items:center;overflow:hidden;touch-action:none;cursor:zoom-in;min-height:0}
 .pv-ov.zoomed .pv-st{cursor:grab}
-.pv-img{width:min(92vw,560px,calc(100vh - 170px));height:auto;aspect-ratio:1;object-fit:cover;border-radius:18px;transform-origin:center;user-select:none;-webkit-user-drag:none;box-shadow:0 10px 40px rgba(0,0,0,.5);image-rendering:auto}
+.pv-img{width:min(92vw,560px,calc(100vh - 170px));height:min(92vw,560px,calc(100vh - 170px));object-fit:cover;border-radius:18px;transform-origin:center;user-select:none;-webkit-user-drag:none;box-shadow:0 10px 40px rgba(0,0,0,.5);image-rendering:auto}
 .pv-ov.loading .pv-img{filter:blur(1px)}
 .pv-bar{display:flex;justify-content:center;align-items:center;gap:10px;padding:10px 16px calc(16px + env(safe-area-inset-bottom))}
 .pv-bar button{background:rgba(255,255,255,.14);color:#fff;border:0;min-width:44px;height:40px;border-radius:12px;font-size:16px;padding:0 12px;cursor:pointer}
 .pv-l{color:#fff;min-width:52px;text-align:center;font-variant-numeric:tabular-nums}
+.sync.off i{background:#9aa3b8} .sync.off{color:#5b6478;cursor:pointer} .sync.busy{cursor:pointer}
 
 </style>
 </head>
@@ -724,20 +725,49 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
   // ---------- foto akun ----------
   const avaIn = m => m && m.foto ? `<img src="${m.foto}" alt="">` : esc(initials(m ? m.surname : "?"));
   // foto: buka gambar dengan aman (HP kamera besar, EXIF, HEIC) → kanvas ≤1600 px
+  // Buka gambar dengan beberapa cara bertahap. Foto kamera HP beresolusi sangat tinggi (mis. Vivo V21:
+  // depan 44 MP, belakang 64 MP) sering gagal didekode utuh di WebView → dekode langsung dalam ukuran kecil dulu.
+  const withTO = (p, ms, tag) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error(tag + ":timeout")), ms))]);
+  const imgFrom = (url, tag) => withTO(new Promise((res, rej) => { const im = new Image(); im.decoding = "async"; im.onload = () => res(im); im.onerror = () => rej(new Error(tag + ":error")); im.src = url; }), 25000, tag);
   async function loadImg(file) {
     if (!file) throw new Error("Tidak ada file dipilih.");
-    if (file.type && !/^image\//.test(file.type)) throw new Error("File bukan gambar.");
-    if (file.size > 40e6) throw new Error("Gambar terlalu besar (maks. 40 MB).");
-    const heic = /hei[cf]/i.test((file.type || "") + " " + (file.name || ""));
+    const info = `${file.type || "tipe?"}, ${(file.size / 1048576).toFixed(1)} MB`;
+    if (!file.size) throw new Error("File foto kosong / tidak terbaca (0 byte). Pilih foto dari Galeri atau File Manager (bukan dari aplikasi cloud), atau salin dulu fotonya ke HP. [" + info + "]");
+    if (file.size > 60e6) throw new Error("Gambar terlalu besar (maks. 60 MB). [" + info + "]");
+    if (file.type && /^(video|audio|text)\//.test(file.type)) throw new Error("File bukan gambar. [" + info + "]");
+    const heic = /hei[cf]/i.test((file.type || "") + " " + (file.name || "")), log = [];
     let src = null;
-    try { if (window.createImageBitmap) src = await createImageBitmap(file, { imageOrientation: "from-image" }); } catch (e) { src = null; }
-    if (!src) src = await new Promise((res, rej) => { const u = URL.createObjectURL(file), im = new Image(); im.onload = () => { res(im); setTimeout(() => URL.revokeObjectURL(u), 2000); };
-      im.onerror = () => { URL.revokeObjectURL(u); rej(new Error(heic ? "Foto format HEIC belum bisa dibuka di perangkat ini. Pilih foto JPG/PNG, atau ubah format kamera ke JPG." : "Gambar tidak bisa dibuka. Coba pilih foto lain (JPG/PNG).")); }; im.src = u; });
-    const w = src.naturalWidth || src.width, h = src.naturalHeight || src.height; if (!w || !h) throw new Error("Gambar kosong / rusak.");
-    const k = Math.min(1, 1600 / Math.max(w, h)), c = document.createElement("canvas"); c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
-    const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(src, 0, 0, c.width, c.height); if (src.close) try { src.close(); } catch (e) { }
-    return c;
+    if (window.createImageBitmap) {
+      const opts = [{ imageOrientation: "from-image", resizeWidth: 1200, resizeQuality: "high" }, { resizeWidth: 1200, resizeQuality: "medium" }, { imageOrientation: "from-image" }, null];
+      for (const o of opts) {
+        try { src = await withTO(o ? createImageBitmap(file, o) : createImageBitmap(file), 25000, "bmp"); if (src && src.width) break; src = null; }
+        catch (e) { log.push("bmp" + (o && o.resizeWidth ? "R" : "") + ":" + (e.name && e.name !== "Error" ? e.name : e.message)); src = null; }
+      }
+    }
+    if (!src) { const u = URL.createObjectURL(file); try { src = await imgFrom(u, "img"); } catch (e) { log.push(e.message); } finally { setTimeout(() => URL.revokeObjectURL(u), 3000); } }
+    if (!src) {
+      try { const d = await withTO(new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = () => rej(new Error("baca:" + ((fr.error && fr.error.name) || "error"))); fr.readAsDataURL(file); }), 30000, "baca"); src = await imgFrom(d, "data"); }
+      catch (e) { log.push(e.message); }
+    }
+    if (!src) throw new Error((heic ? "Foto format HEIC belum bisa dibuka di HP ini. Pilih foto JPG/PNG, atau ubah format foto kamera ke JPG." : "Foto tidak bisa dibuka di HP ini. Coba: (1) pilih foto lewat Galeri/File Manager, (2) pakai foto hasil screenshot / foto resolusi lebih kecil, atau (3) buka aplikasi lewat Chrome.") + " [" + info + "; " + log.join(", ") + "]");
+    const w = src.naturalWidth || src.width, h = src.naturalHeight || src.height; if (!w || !h) throw new Error("Gambar kosong / rusak. [" + info + "]");
+    // perkecil bertahap (tiap langkah maks ½) supaya hasil halus & hemat memori
+    let cw = w, ch = h, cur = src; const tgt = Math.min(1, 1600 / Math.max(w, h));
+    try {
+      do {
+        const k = Math.max(tgt * w / cw, 0.5), c = document.createElement("canvas"); c.width = Math.max(1, Math.round(cw * k)); c.height = Math.max(1, Math.round(ch * k));
+        const g = c.getContext("2d"); if (!g) throw new Error("kanvas");
+        g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.imageSmoothingQuality = "high"; g.drawImage(cur, 0, 0, c.width, c.height);
+        if (cur !== src) { cur.width = cur.height = 0; } cur = c; cw = c.width; ch = c.height;
+      } while (cw > Math.round(w * tgt) + 1);
+    } catch (e) { throw new Error("Memori HP tidak cukup untuk mengolah foto ini. Pilih foto lain / resolusi lebih kecil. [" + info + "; " + (e.message || e) + "]"); }
+    finally { if (src.close) try { src.close(); } catch (e) { } }
+    if (cur === src) { const c = document.createElement("canvas"); c.width = w; c.height = h; const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, w, h); g.drawImage(src, 0, 0); cur = c; }
+    return cur;
   }
+  const photoErr = (msg, u, after) => { const s = sheet(`<h3>Foto belum bisa diunggah</h3><p class="sub" style="white-space:pre-line">${esc(msg)}</p><p class="hint">Bila masih gagal, kirim tangkapan layar pesan ini ke admin.</p><div class="sheet-acts"><button class="btn ghost" id="peeX">Tutup</button><label class="btn pri">Pilih foto lain<input type="file" accept="image/*" id="peeF" hidden></label></div>`);
+    $("#peeX", s).onclick = () => { closeSheet(); after && after(); };
+    $("#peeF", s).onchange = e => { const f = e.target.files[0]; e.target.value = ""; if (f) photoEditor(f, u, after); }; };
   const jpegUnder = (c, max) => { let q = 0.86, o = c.toDataURL("image/jpeg", q); while (o.length > max && q > 0.3) { q -= 0.08; o = c.toDataURL("image/jpeg", q); } return o.length > max ? "" : o; };
   const avaZoom = (m, cls = "ava") => m && m.foto ? `<button type="button" class="${cls} ph ava-zoom" data-pvu="${esc(m.username)}" aria-label="Lihat foto ${esc(m.surname || "")} lebih besar" title="Ketuk untuk memperbesar">${avaIn(m)}<span class="ava-zi">${ic("search", 13)}</span></button>` : `<div class="${cls}">${avaIn(m)}</div>`;
   const canPhoto = m => !st.guest && !!m && (lvl() >= 2 || m.username === meU());
@@ -746,7 +776,8 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
   const applyPhoto = (u, d, hd) => { hdCache[u] = hd || ""; [st.byU[u], st.user && st.user.username === u ? st.user : null, ...(typeof fullMembers !== "undefined" && fullMembers ? fullMembers.filter(x => x.username === u) : [])].forEach(x => { if (x) x.foto = d; }); };
   // halaman atur foto: geser, zoom (cubit / scroll / slider), putar → simpan kecil (ikon) + besar (pratinjau)
   async function photoEditor(file, u, after) {
-    let img; try { img = await loadImg(file); } catch (e) { toast(e.message); return; }
+    const busy = sheet(`<h3>Membuka foto…</h3><p class="sub">Foto kamera beresolusi tinggi bisa butuh beberapa detik.</p>`);
+    let img; try { img = await loadImg(file); } catch (e) { photoErr(e.message || String(e), u, after); return; }
     const V = 300; let z = 1, ox = 0, oy = 0, rot = 0, saving = false;
     const m = st.byU[u] || (st.user && st.user.username === u ? st.user : { surname: u });
     const s = sheet(`<h3>Atur foto${u !== meU() ? " · " + esc(m.surname || u) : ""}</h3><p class="sub">Geser foto untuk memposisikan wajah di dalam kotak. Cubit layar, scroll mouse, atau pakai slider untuk zoom.</p>
@@ -961,9 +992,9 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
   window.addEventListener("appinstalled", () => { installEvt = null; toast("Aplikasi Shift P3 terpasang di HP."); });
   const isStandalone = () => window.matchMedia && window.matchMedia("(display-mode: standalone)").matches || navigator.standalone;
   async function doInstall() { if (!installEvt) return installHelp(); installEvt.prompt(); try { await installEvt.userChoice; } catch (e) { } installEvt = null; }
-  const APP_VERSION = "1.9";
+  const APP_VERSION = "2.0";
   // versi baru (aplikasi terinstal): diperbarui otomatis tanpa tombol — menunggu sampai tidak ada formulir / jendela yang terbuka
-  function appBusy() { const a = document.activeElement; return !!document.querySelector(".sheet, .dnd-ghost") || !!(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && !a.closest(".login")); }
+  function appBusy() { const a = document.activeElement; return (OB.busy) || !!document.querySelector(".sheet, .dnd-ghost") || !!(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && !a.closest(".login")); }
   function autoUpdate(apply) {
     if (autoUpdate.on) return; autoUpdate.on = 1;
     const go = () => { if (appBusy()) return setTimeout(go, 2000); try { sessionStorage.setItem("ms3.updated", "1"); } catch (e) { } apply(); setTimeout(() => location.reload(), 2500); };
@@ -1121,6 +1152,7 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
       if (r.cbMasuk != null) applyCB(r.cbMasuk);
       st.agenda = {}; (r.agenda || []).forEach(x => st.agenda[x.d] = x);
       st.weeks = {}; (r.weeks || []).forEach(w => st.weeks[w.Mulai] = w);
+      if (OB.q.length && OB.user === meU()) OB.q.forEach(b => applyLocal(b.cells, b.alasan));   // perubahan yang belum terkirim tetap tampil
       setMembers(r.members); st.range = [from, to]; setSync("ok"); LD.end();
     } catch (e) { setSync("err"); LD.end(); throw e; }
   }
@@ -1128,7 +1160,11 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
   async function loadNotifs() { if (st.guest) return; try { const r = await api("notifs"); const before = st.unread; st.notifs = r.rows; st.unread = r.unread; paintBell(); if (r.unread > before && before >= 0 && st._notifInit) { const n = r.rows[0]; if (n) { if (remCfg().alert && document.visibilityState !== "visible") showSysNotif(n.Judul, n.Isi); else toast("🔔 " + n.Judul); } } st._notifInit = true; if (IS_NATIVE) syncDevice(); } catch (e) { } }
   function defaultRange() { const t = new Date(); return [iso(addDays(t, -80)), iso(addDays(t, 80))]; }
   async function refreshAll() { const [f, t] = st.range || defaultRange(); await Promise.all([loadRange(f, t, true), loadReqs(), loadNotifs()]); }
-  function setSync(s) { st.sync = s; const el = $("#sync"); if (el) { el.className = "sync " + s; el.lastElementChild.textContent = s === "busy" ? "Menyimpan…" : s === "err" ? "Gagal sinkron" : "Tersinkron"; } }
+  const OB = { q: [], busy: false, t: 0, fails: 0, off: false, user: "" };
+  const obCount = () => OB.q.reduce((n, b) => n + b.cells.length, 0);
+  const syncTxt = s => s === "busy" ? (OB.q.length ? `Menyimpan… (${obCount()})` : "Menyimpan…") : s === "off" ? `Offline · ${obCount()} antre` : s === "err" ? "Gagal sinkron" : "Tersinkron";
+  function setSync(s) { st.sync = s; paintSync(); }
+  function paintSync() { let s = st.sync; if (OB.q.length && s !== "err") s = OB.off && !OB.busy ? "off" : "busy"; const el = $("#sync"); if (el) { el.className = "sync " + s; el.title = OB.q.length ? "Perubahan tersimpan di HP dan dikirim otomatis. Ketuk untuk kirim ulang sekarang." : ""; el.lastElementChild.textContent = syncTxt(s); } }
   function paintBell() { const b = $("#bellN"); if (b) { b.textContent = st.unread > 9 ? "9+" : st.unread; b.classList.toggle("hide", !st.unread); } }
   setInterval(() => { if (st.user && (document.visibilityState === "visible" || remCfg().alert)) loadNotifs(); }, 90000);
 
@@ -1278,6 +1314,7 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
     };
   }
   function logout(expired) {
+    clearTimeout(OB.t); OB.q = []; OB.user = ""; OB.busy = false;
     st.token = null; st.user = null; st.range = null; st.sched = {}; st.schedVer = (st.schedVer || 0) + 1; st.notifs = []; st.unread = 0; st._notifInit = false; st.tab = "dash"; st.rtab = "new"; st.period = null; st.dashDay = 0; st.dashScope = null; st.guest = false; LS.set("ms3.token", null); closeSheet();
     showLogin(expired ? "Sesi berakhir, silakan masuk lagi." : ""); syncDevice();
   }
@@ -1287,7 +1324,8 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
   // =====================================================================
   async function enterApp() {
     root().innerHTML = `<div class="loading"><div><div class="spinner"></div>Memuat jadwal…</div></div>`;
-    try { const [f, t] = defaultRange(); await Promise.all([loadRange(f, t), loadReqs(), loadNotifs()]); }
+    if (!st.guest) obLoad(); else OB.q = [];
+    try { const [f, t] = defaultRange(); await Promise.all([loadRange(f, t), loadReqs(), loadNotifs()]); if (OB.q.length) obKick(800); }
     catch (e) { root().innerHTML = `<div class="loading"><div style="text-align:center;padding:20px"><p>${esc(e.message)}</p><button class="btn pri" id="rt">Coba lagi</button> <button class="btn" id="lo">Keluar</button></div></div>`; $("#rt").onclick = enterApp; $("#lo").onclick = () => logout(); return; }
     render();
   }
@@ -1308,7 +1346,7 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
   }
   function head(title) {
     return `<div class="ph-row"><h1>${title}</h1>${mode() === "demo" ? `<span class="badge-demo">DEMO</span>` : ""}<span class="sp"></span>
-      <span class="sync ${st.sync}" id="sync"><i></i><span>${st.sync === "busy" ? "Menyimpan…" : st.sync === "err" ? "Gagal sinkron" : "Tersinkron"}</span></span>
+      <span class="sync ${st.sync}" id="sync" role="status"><i></i><span>${syncTxt(st.sync)}</span></span>
       ${st.guest ? `<span class="pill guest-pill">Tamu</span>` : `<button class="icon-btn bell" id="bell" aria-label="Notifikasi">${ic("bell")}<em id="bellN" class="${st.unread ? "" : "hide"}">${st.unread > 9 ? "9+" : st.unread}</em></button>`}
       <button class="icon-btn" id="rf" aria-label="Muat ulang data">${ic("refresh")}</button></div>`;
   }
@@ -2317,17 +2355,60 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
     };
     bind();
   }
-  async function saveCells(cells, msg, alasan) {
-    const prev = cells.map(c => ({ c, old: A(c.d, c.u) }));
+  // ---------- simpan jadwal: tampil instan, dikirim di latar lewat antrean (tahan internet putus) ----------
+  function applyLocal(cells, alasan) {
     st.schedVer = (st.schedVer || 0) + 1; cells.forEach(c => { if (c.st === "X") { if (st.sched[c.d]) delete st.sched[c.d][c.u]; return; } const o = A(c.d, c.u); (st.sched[c.d] || (st.sched[c.d] = {}))[c.u] = { s: c.s, st: c.st, pg: c.st === "O" ? (c.pg != null ? pgSplit(c.pg)[0] : o && o.st === "O" ? o.pg || "" : "") : "", pgn: c.st === "O" ? (c.pg != null ? pgSplit(c.pg)[1] : o && o.st === "O" ? o.pgn || "" : "") : "", o: c.st === "L" ? (c.o != null ? c.o : o && o.st === c.st && o.s === c.s ? o.o || "" : "") : "", rq: c.rq != null ? c.rq : o && o.rq, n: o ? o.n : "", a: alasan || "" }; });
-    render(); setSync("busy");
-    try { await api("setCells", { cells, alasan: alasan || "" }); setSync("ok"); toast(msg || "Jadwal tersimpan ke Google Sheets."); }
-    catch (e) {
-      prev.forEach(p => { if (p.old) st.sched[p.c.d][p.c.u] = p.old; else delete st.sched[p.c.d][p.c.u]; }); setSync("ok"); render();
-      if (e.code === "ALASAN_WAJIB") { const why = await askReason("Alasan perubahan mendadak", "Sebagian perubahan untuk shift yang mulai kurang dari 24 jam lagi. Isi alasannya."); if (why) return saveCells(cells, msg, why); return; }
-      setSync("err"); toast(e.message);
-    }
   }
+  const obKey = () => "ms3.outbox." + OB.user;
+  function obLoad() { OB.user = meU(); let q = []; try { q = JSON.parse(LS.get(obKey()) || "[]"); } catch (e) { } OB.q = Array.isArray(q) ? q : []; OB.fails = 0; }
+  function obSave() { if (!OB.user) return; LS.set(obKey(), OB.q.length ? JSON.stringify(OB.q) : null); }
+  function obKick(ms) { clearTimeout(OB.t); OB.t = setTimeout(obFlush, ms || 0); }
+  const isNetErr = e => /Tidak bisa terhubung|Gagal terhubung|timeout|Failed to fetch|NetworkError|network/i.test(String(e && e.message || e));
+  // gabungkan perubahan berurutan (alasan sama) → satu kiriman; sel yang sama memakai perubahan terakhir
+  function obMerge(batch) {
+    const m = {}, keys = [];
+    batch.forEach(b => b.cells.forEach(c => { const k = c.d + "|" + c.u, prev = m[k]; if (!prev) keys.push(k);
+      const clean = {}; Object.keys(c).forEach(x => { if (c[x] !== undefined) clean[x] = c[x]; });
+      m[k] = c.st === "X" || !prev || prev.st === "X" ? clean : Object.assign({}, prev, clean); }));
+    return keys.map(k => m[k]);
+  }
+  async function obFlush() {
+    if (OB.busy || !OB.q.length) return paintSync();
+    if (!st.token || st.guest || meU() !== OB.user) return paintSync();
+    if (navigator.onLine === false) { OB.off = true; paintSync(); return obKick(15000); }
+    OB.busy = true; paintSync();
+    const first = OB.q[0], batch = [first];
+    for (let i = 1; i < OB.q.length && batch.length < 30; i++) { if ((OB.q[i].alasan || "") === (first.alasan || "")) batch.push(OB.q[i]); else break; }
+    const cells = obMerge(batch);
+    try {
+      await withTO(api("setCells", { cells, alasan: first.alasan || "" }), 60000, "timeout");
+      OB.q = OB.q.filter(x => !batch.includes(x)); OB.fails = 0; OB.off = false; obSave(); OB.busy = false;
+    } catch (e) {
+      OB.busy = false;
+      if (isNetErr(e) || /Sesi berakhir|tidak aktif/.test(e.message || "")) {   // simpan antrean, coba lagi nanti
+        OB.fails++; OB.off = true; paintSync(); return obKick(Math.min(60000, 3000 * Math.pow(2, OB.fails - 1)));
+      }
+      OB.q = OB.q.filter(x => !batch.includes(x)); obSave(); OB.off = false;
+      if (e.code === "ALASAN_WAJIB") {
+        paintSync(); const why = await askReason("Alasan perubahan mendadak", "Sebagian perubahan untuk shift yang mulai kurang dari 24 jam lagi. Isi alasannya.");
+        if (why) { OB.q.unshift({ id: "R" + Date.now().toString(36), cells, alasan: why, at: Date.now() }); obSave(); return obKick(0); }
+      } else toast("Perubahan jadwal ditolak server: " + e.message);
+      try { await loadRange(st.range[0], st.range[1], true); render(); } catch (x) { }   // kembalikan tampilan sesuai server
+    }
+    if (OB.q.length) obKick(0); else paintSync();
+  }
+  function saveCells(cells, msg, alasan) {
+    if (!cells || !cells.length) return Promise.resolve();
+    if (!OB.user || OB.user !== meU()) obLoad();
+    applyLocal(cells, alasan); render();
+    OB.q.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), cells, alasan: alasan || "", at: Date.now() });
+    obSave(); toast(msg || "Jadwal tersimpan."); obKick(0);
+    return Promise.resolve();
+  }
+  window.addEventListener("online", () => { OB.fails = 0; obKick(300); });
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && OB.q.length) obKick(300); });
+  window.addEventListener("beforeunload", e => { if (OB.q.length) { obSave(); e.preventDefault(); e.returnValue = ""; } });
+  document.addEventListener("click", e => { if (e.target.closest && e.target.closest("#sync") && OB.q.length) { OB.fails = 0; toast(`Mengirim ulang ${obCount()} perubahan…`); obKick(0); } });
   async function copyPrevWeek() {
     const w = st.jweek, cells = [];
     for (let i = 0; i < 7; i++) { const ds = iso(addDays(parse(w), i)), src = iso(addDays(parse(w), i - 7));
@@ -2741,6 +2822,7 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
     sheet(`<h3>Panduan aplikasi Shift P3</h3><p class="sub">Versi ${APP_VERSION}. Panduan lengkap (PDF) bisa diminta ke Super Admin.</p>
       ${sec("1. Masuk & ganti password", `<ol class="steps"><li>Username = nama panggilan (contoh <b>katoni</b>).</li><li>Password awal diberikan Super Admin. Saat login pertama wajib membuat password baru (min. 6 karakter).</li><li>Lupa password: minta Super Admin menekan <b>Reset password</b>.</li><li>Belum punya akun: <b>Masuk sebagai tamu</b> › <b>Minta akun</b>.</li></ol>`, true)}
       ${sec("Dashboard (v0.4)", `<ol class="steps"><li>Kartu biru: ketuk <b>Shift 1/2/3</b> untuk melihat semua orang di shift itu, lengkap dengan jabatan, tim, dan jam. Ketuk <b>Off · Cuti</b> untuk daftar yang libur.</li><li><b>Geser kartu ke kiri/kanan</b> (atau tombol ‹ ›, atau ketuk tanggal di "7 hari ke depan") untuk melihat siapa yang masuk besok sampai 6 hari ke depan.</li><li>Tombol <b>Semua / P3A / P3B</b> memisahkan area. Titik kuning = P3A, oranye = P3B, biru = leader.</li><li>Kotak ringkasan periode (hari kerja, lembur hari biasa, overtime Sabtu, lembur Minggu, shift malam, off, cuti) bisa diketuk untuk melihat tanggal-tanggalnya; ketuk tanggal untuk membuka jadwal hari itu.</li></ol>`)}
+      ${sec("Baru di v2.0", `<ol class="steps"><li><b>Simpan jadwal instan</b>: perubahan jadwal langsung tampil tanpa menunggu server. Pengiriman ke Google Sheets berjalan di latar; label di kanan atas menunjukkan "Menyimpan… (jumlah)".</li><li><b>Tahan internet putus</b>: bila sinyal hilang, perubahan disimpan di HP ("Offline · n antre") dan dikirim otomatis saat internet kembali — juga setelah aplikasi ditutup lalu dibuka lagi. Ketuk label tersebut untuk mengirim ulang sekarang.</li><li><b>Upload foto lebih andal</b>: foto kamera resolusi sangat tinggi (mis. 44/64 MP) dibuka dalam ukuran kecil dulu; bila tetap gagal muncul pesan dengan detail untuk dikirim ke admin.</li></ol>`)}
       ${sec("Baru di v1.9", `<ol class="steps"><li><b>Upload foto untuk member</b>: setiap member bisa mengganti foto sendiri dari menu Akun (ketuk foto) atau dari menu Member › ketuk nama sendiri › Tambah/Ganti foto. Foto dari kamera HP berukuran besar sekarang dibuka dengan aman.</li><li><b>Atur foto sebelum diunggah</b>: setelah memilih foto muncul halaman "Atur foto" — geser untuk memposisikan, cubit/scroll/slider untuk zoom, tombol Putar, lalu Simpan foto.</li><li><b>Pratinjau foto</b>: di menu Member, ketuk nama lalu ketuk fotonya untuk melihat versi besar. Bisa diperbesar dengan cubit, scroll, ketuk 2x, atau tombol +/−.</li></ol>`)}
       ${sec("Baru di v1.8", `<ol class="steps"><li><b>Update otomatis</b>: tidak ada lagi tombol "Perbarui" — aplikasi memuat ulang sendiri saat tidak ada formulir yang terbuka.</li><li><b>Monitor › Kecukupan orang</b>: tombol <b>Lihat di jadwal</b> langsung membuka tanggal & shift yang kurang orang.</li><li><b>Kosongkan jadwal</b> (Admin) di Bulanan / Mingguan / Harian: pilih tanggal + area (P3A, P3B, Shift Leader, AM/Admin/Gudang).</li><li><b>Alt + klik</b> nama di jadwal = hapus orang itu dari hari itu.</li><li><b>Riwayat &amp; undo</b>: tombol <b>Undo</b> di jadwal / menu Akun — kembalikan hingga 500 perubahan terakhir.</li><li><b>Log perubahan jadwal</b>: siapa mengubah jadwal siapa, kapan, dari → ke, dan alasannya — filter nama, pengubah, waktu, tanggal jadwal (tombol di jadwal, Monitor, menu Akun, dan di detail nama). Member melihat perubahan jadwalnya sendiri.</li><li><b>Kosongkan</b> per minggu di tampilan Bulanan.</li><li><b>Lampiran gambar</b> di pengajuan (mis. surat dokter), di bawah kolom alasan.</li><li><b>Tukar off</b>: hari masuk mengikuti aturan hari off-nya (jam, lembur, payroll).</li><li><b>Saya</b> (Super Admin): pilih nama untuk melihat urutan shift sebulan + tombol kembali ke nama sendiri.</li><li><b>Minta shift</b> detail per hari: tanpa lembur / dengan lembur (jam) / Shift 2 long; Sabtu normal / overtime.</li><li><b>Payroll bulanan</b>: catatan khusus tukar hari tanggal merah (mis. 25 Des, 5 Jan).</li></ol>`, true)}
       ${sec("Baru di v1.7", `<ol class="steps"><li><b>Kosongkan nama</b> (Admin): tekan-tahan / seret nama lalu lepas di luar kolom harinya → Kosongkan. Bisa juga ketuk nama → Status <b>Kosong</b>, atau pilih "— kosong —" di Atur jadwal per hari.</li><li><b>Warna tukar tanggal merah</b>: yang masuk di hari besar dan off penggantinya diberi bingkai &amp; titik warna yang sama (tiap tanggal merah warnanya berbeda).</li><li><b>Akhir kontrak</b> (Super Admin, form member): setelah tanggal itu akun otomatis nonaktif — tidak bisa masuk, tidak tampil di jadwal, dan tidak masuk rekap payroll.</li><li><b>Pilih Off langsung tukar off</b>: saat memilih status Off, pilihan pengganti (Otomatis / tanggal libur yang dikerjakan / tanggal lain) dan catatan langsung muncul.</li><li><b>Cuti bersama libur / masuk</b> (Admin): menu Akun › Cuti bersama — centang = ikut libur, tidak dicentang = masuk kerja biasa.</li></ol>`)}
@@ -2854,6 +2936,7 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
       <div class="sheet-acts"><button class="btn pri" data-close>Tutup</button></div>`);
     const doUndo = async (grup, label) => { const idx = groups.findIndex(g => g.grup === grup), n = groups.slice(0, idx + 1).filter(g => g.rows.some(x => x.Undo)).length;
       if (!(await confirmBox("Undo perubahan?", `${label}${n > 1 ? ` — ${n} kelompok perubahan (termasuk yang lebih baru)` : ""} akan dibatalkan.`, "Undo"))) return;
+      if (OB.q.length) return toast(`Tunggu ${obCount()} perubahan jadwal selesai terkirim dulu, lalu ulangi undo.`);
       try { const x = await api("undo", { grup }); closeSheet(); toast(`Undo selesai: ${x.n} jadwal dikembalikan${x.skipped ? ` (${x.skipped} log impor/sinkron dilewati)` : ""}.`); await loadRange(st.range[0], st.range[1], true); render(); } catch (e) { toast(e.message); } };
     s.querySelectorAll("[data-ug]").forEach(b => b.onclick = () => doUndo(b.dataset.ug, "Perubahan ini"));
     if ($("#toLog", s)) $("#toLog", s).onclick = () => { closeSheet(); logSheet(); };
