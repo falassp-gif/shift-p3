@@ -600,6 +600,33 @@ th.mw.hsh{box-shadow:inset 0 -3px 0 var(--hc)} th.mw .hs-hb{display:block;font-s
 .lg-w{display:flex;flex-direction:column;min-width:84px;font-size:12px} .lg-w b{font-size:12.5px} .lg-w small{color:var(--ink-3)}
 .lg-m{display:flex;flex-direction:column;gap:1px;font-size:13px;flex:1} .lg-m i{font-style:normal;color:var(--ink-3)} .lg-m small{color:var(--ink-2);font-size:12px}
 .mon-lg{padding:6px;display:flex;flex-direction:column;gap:6px}
+/* v1.9 foto: atur posisi + pratinjau */
+.pe-stage{position:relative;width:min(300px,78vw);aspect-ratio:1;margin:6px auto 10px;border-radius:14px;overflow:hidden;background:#0f1733;touch-action:none;cursor:grab;user-select:none}
+.pe-stage:active{cursor:grabbing}
+.pe-stage canvas{width:100%;height:100%;display:block}
+.pe-mask{position:absolute;inset:0;border-radius:32%;box-shadow:0 0 0 999px rgba(10,16,40,.6),inset 0 0 0 2px rgba(255,255,255,.9);pointer-events:none}
+.pe-stage::after{content:"";position:absolute;left:33.3%;right:33.3%;top:0;bottom:0;border-left:1px solid rgba(255,255,255,.28);border-right:1px solid rgba(255,255,255,.28);pointer-events:none}
+.pe-stage::before{content:"";position:absolute;top:33.3%;bottom:33.3%;left:0;right:0;border-top:1px solid rgba(255,255,255,.28);border-bottom:1px solid rgba(255,255,255,.28);pointer-events:none;z-index:1}
+.pe-ctl{display:flex;align-items:center;justify-content:center;gap:8px;margin:6px 0;flex-wrap:wrap}
+.pe-ctl input[type=range]{flex:1;max-width:220px;accent-color:var(--blue,#2b4ea7)}
+.pe-ctl .btn.sm{min-width:40px}
+.pe-prev{display:inline-flex;align-items:center;gap:8px;margin-left:6px} .pe-prev .ava{width:52px;height:52px} .pe-prev canvas{width:100%;height:100%;display:block}
+.pe-prev small{color:var(--muted,#667);font-size:12px}
+.ava-zoom{position:relative;border:0;padding:0;cursor:zoom-in;font:inherit;color:inherit;margin:0 auto}
+.ph-top .ava-zoom{margin:0}
+.ava-zoom:focus-visible{outline:3px solid var(--blue,#2b4ea7);outline-offset:2px}
+.ava-zoom .ava-zi{position:absolute;right:3px;bottom:3px;width:20px;height:20px;border-radius:50%;background:rgba(15,23,51,.72);color:#fff;display:grid;place-items:center}
+.pv-ov{position:fixed;inset:0;z-index:300;background:rgba(6,10,26,.97);display:flex;flex-direction:column;opacity:0;transition:opacity .18s}
+.pv-ov.on{opacity:1}
+.pv-top{display:flex;align-items:center;gap:10px;padding:calc(12px + env(safe-area-inset-top)) 16px 8px;color:#fff}
+.pv-top small{opacity:.7;flex:1} .pv-x{margin-left:auto;background:rgba(255,255,255,.14);color:#fff;border:0;width:40px;height:40px;border-radius:50%;font-size:18px;cursor:pointer}
+.pv-st{flex:1;display:grid;place-items:center;overflow:hidden;touch-action:none;cursor:zoom-in;min-height:0}
+.pv-ov.zoomed .pv-st{cursor:grab}
+.pv-img{width:min(92vw,560px,calc(100vh - 170px));height:auto;aspect-ratio:1;object-fit:cover;border-radius:18px;transform-origin:center;user-select:none;-webkit-user-drag:none;box-shadow:0 10px 40px rgba(0,0,0,.5);image-rendering:auto}
+.pv-ov.loading .pv-img{filter:blur(1px)}
+.pv-bar{display:flex;justify-content:center;align-items:center;gap:10px;padding:10px 16px calc(16px + env(safe-area-inset-bottom))}
+.pv-bar button{background:rgba(255,255,255,.14);color:#fff;border:0;min-width:44px;height:40px;border-radius:12px;font-size:16px;padding:0 12px;cursor:pointer}
+.pv-l{color:#fff;min-width:52px;text-align:center;font-variant-numeric:tabular-nums}
 
 </style>
 </head>
@@ -696,15 +723,114 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
   const OT3 = ["12.30–15.30", "17.30–20.30", "22.30–01.30"];
   // ---------- foto akun ----------
   const avaIn = m => m && m.foto ? `<img src="${m.foto}" alt="">` : esc(initials(m ? m.surname : "?"));
-  function resizePhoto(file) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => { const im = new Image(); im.onload = () => {
-    const S = 160, c = document.createElement("canvas"); c.width = S; c.height = S; const k = Math.max(S / im.width, S / im.height), w = im.width * k, h = im.height * k;
-    const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, S, S); g.drawImage(im, (S - w) / 2, (S - h) / 2, w, h);
-    let q = 0.82, out = c.toDataURL("image/jpeg", q); while (out.length > 42000 && q > 0.4) { q -= 0.1; out = c.toDataURL("image/jpeg", q); } res(out); }; im.onerror = () => rej(new Error("File bukan gambar.")); im.src = r.result; }; r.onerror = rej; r.readAsDataURL(file); }); }
-  const photoBlock = m => lvl() >= 2 && !st.guest ? `<div class="ph-acts"><label class="btn sm ghost">${ic("upload", 16)}${m.foto ? "Ganti foto" : "Tambah foto"}<input type="file" accept="image/*" data-phu="${m.username}" hidden></label>${m.foto ? `<button class="btn sm ghost" data-phd="${m.username}">Hapus foto</button>` : ""}</div>` : "";
-  const applyPhoto = (u, d) => { [st.byU[u], st.user && st.user.username === u ? st.user : null, ...(typeof fullMembers !== "undefined" && fullMembers ? fullMembers.filter(x => x.username === u) : [])].forEach(x => { if (x) x.foto = d; }); };
+  // foto: buka gambar dengan aman (HP kamera besar, EXIF, HEIC) → kanvas ≤1600 px
+  async function loadImg(file) {
+    if (!file) throw new Error("Tidak ada file dipilih.");
+    if (file.type && !/^image\//.test(file.type)) throw new Error("File bukan gambar.");
+    if (file.size > 40e6) throw new Error("Gambar terlalu besar (maks. 40 MB).");
+    const heic = /hei[cf]/i.test((file.type || "") + " " + (file.name || ""));
+    let src = null;
+    try { if (window.createImageBitmap) src = await createImageBitmap(file, { imageOrientation: "from-image" }); } catch (e) { src = null; }
+    if (!src) src = await new Promise((res, rej) => { const u = URL.createObjectURL(file), im = new Image(); im.onload = () => { res(im); setTimeout(() => URL.revokeObjectURL(u), 2000); };
+      im.onerror = () => { URL.revokeObjectURL(u); rej(new Error(heic ? "Foto format HEIC belum bisa dibuka di perangkat ini. Pilih foto JPG/PNG, atau ubah format kamera ke JPG." : "Gambar tidak bisa dibuka. Coba pilih foto lain (JPG/PNG).")); }; im.src = u; });
+    const w = src.naturalWidth || src.width, h = src.naturalHeight || src.height; if (!w || !h) throw new Error("Gambar kosong / rusak.");
+    const k = Math.min(1, 1600 / Math.max(w, h)), c = document.createElement("canvas"); c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
+    const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(src, 0, 0, c.width, c.height); if (src.close) try { src.close(); } catch (e) { }
+    return c;
+  }
+  const jpegUnder = (c, max) => { let q = 0.86, o = c.toDataURL("image/jpeg", q); while (o.length > max && q > 0.3) { q -= 0.08; o = c.toDataURL("image/jpeg", q); } return o.length > max ? "" : o; };
+  const avaZoom = (m, cls = "ava") => m && m.foto ? `<button type="button" class="${cls} ph ava-zoom" data-pvu="${esc(m.username)}" aria-label="Lihat foto ${esc(m.surname || "")} lebih besar" title="Ketuk untuk memperbesar">${avaIn(m)}<span class="ava-zi">${ic("search", 13)}</span></button>` : `<div class="${cls}">${avaIn(m)}</div>`;
+  const canPhoto = m => !st.guest && !!m && (lvl() >= 2 || m.username === meU());
+  const photoBlock = m => canPhoto(m) ? `<div class="ph-acts"><label class="btn sm ghost">${ic("upload", 16)}${m.foto ? "Ganti foto" : "Tambah foto"}<input type="file" accept="image/*" data-phu="${esc(m.username)}" hidden></label>${m.foto ? `<button class="btn sm ghost" data-phd="${esc(m.username)}">Hapus foto</button>` : ""}</div>` : "";
+  const hdCache = {};
+  const applyPhoto = (u, d, hd) => { hdCache[u] = hd || ""; [st.byU[u], st.user && st.user.username === u ? st.user : null, ...(typeof fullMembers !== "undefined" && fullMembers ? fullMembers.filter(x => x.username === u) : [])].forEach(x => { if (x) x.foto = d; }); };
+  // halaman atur foto: geser, zoom (cubit / scroll / slider), putar → simpan kecil (ikon) + besar (pratinjau)
+  async function photoEditor(file, u, after) {
+    let img; try { img = await loadImg(file); } catch (e) { toast(e.message); return; }
+    const V = 300; let z = 1, ox = 0, oy = 0, rot = 0, saving = false;
+    const m = st.byU[u] || (st.user && st.user.username === u ? st.user : { surname: u });
+    const s = sheet(`<h3>Atur foto${u !== meU() ? " · " + esc(m.surname || u) : ""}</h3><p class="sub">Geser foto untuk memposisikan wajah di dalam kotak. Cubit layar, scroll mouse, atau pakai slider untuk zoom.</p>
+      <div class="pe-stage" id="peSt"><canvas id="peC" width="${V}" height="${V}"></canvas><div class="pe-mask"></div></div>
+      <div class="pe-ctl"><button type="button" class="btn sm ghost" id="peZo" aria-label="Perkecil">−</button><input type="range" id="peZ" min="1" max="5" step="0.01" value="1" aria-label="Zoom foto"><button type="button" class="btn sm ghost" id="peZi" aria-label="Perbesar">+</button></div>
+      <div class="pe-ctl"><button type="button" class="btn sm ghost" id="peR">⟳ Putar</button><button type="button" class="btn sm ghost" id="peRs">Reset</button><span class="pe-prev"><span class="ava ph"><canvas id="peP" width="104" height="104"></canvas></span><small>Tampilan di aplikasi</small></span></div>
+      <p class="err hide" id="peE" role="alert"></p>
+      <div class="sheet-acts"><button type="button" class="btn ghost" id="peX">Batal</button><button type="button" class="btn pri" id="peS">Simpan foto</button></div>`);
+    const cv = $("#peC", s), pv = $("#peP", s), st0 = $("#peSt", s), zr = $("#peZ", s), dpr = Math.min(3, window.devicePixelRatio || 1);
+    cv.width = cv.height = Math.round(V * dpr);
+    const dims = () => rot % 2 ? [img.height, img.width] : [img.width, img.height];
+    const base = S => { const [w, h] = dims(); return Math.max(S / w, S / h); };
+    const clamp = () => { const [w, h] = dims(), k = base(V) * z, mx = Math.max(0, (w * k - V) / 2), my = Math.max(0, (h * k - V) / 2); ox = Math.max(-mx, Math.min(mx, ox)); oy = Math.max(-my, Math.min(my, oy)); };
+    const paint = (c, S) => { const g = c.getContext("2d"), k = base(S) * z, f = S / V; g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = "#fff"; g.fillRect(0, 0, S, S); g.save(); g.translate(S / 2 + ox * f, S / 2 + oy * f); g.rotate(rot * Math.PI / 2); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high"; g.drawImage(img, -img.width * k / 2, -img.height * k / 2, img.width * k, img.height * k); g.restore(); };
+    let raf = 0; const draw = () => { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; clamp(); paint(cv, cv.width); paint(pv, pv.width); zr.value = z; }); };
+    const setZ = (nz, cx0 = 0, cy0 = 0) => { nz = Math.max(1, Math.min(5, nz)); const r = nz / z; ox = cx0 + (ox - cx0) * r; oy = cy0 + (oy - cy0) * r; z = nz; draw(); };
+    const P = new Map(); let pinch = null;
+    const loc = e => { const r = st0.getBoundingClientRect(), k = V / r.width; return [(e.clientX - r.left) * k - V / 2, (e.clientY - r.top) * k - V / 2, k]; };
+    st0.addEventListener("pointerdown", e => { e.preventDefault(); st0.setPointerCapture(e.pointerId); P.set(e.pointerId, [e.clientX, e.clientY]); if (P.size === 2) { const [a, b] = [...P.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), z }; } });
+    st0.addEventListener("pointermove", e => { if (!P.has(e.pointerId)) return; const prev = P.get(e.pointerId), [, , k] = loc(e); P.set(e.pointerId, [e.clientX, e.clientY]);
+      if (P.size >= 2 && pinch) { const [a, b] = [...P.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]), r = st0.getBoundingClientRect(); const mx = ((a[0] + b[0]) / 2 - r.left) * k - V / 2, my = ((a[1] + b[1]) / 2 - r.top) * k - V / 2; setZ(pinch.z * d / Math.max(1, pinch.d), mx, my); }
+      else { ox += (e.clientX - prev[0]) * k; oy += (e.clientY - prev[1]) * k; draw(); } });
+    const up = e => { P.delete(e.pointerId); if (P.size < 2) pinch = null; };
+    st0.addEventListener("pointerup", up); st0.addEventListener("pointercancel", up);
+    st0.addEventListener("wheel", e => { e.preventDefault(); const [x, y] = loc(e); setZ(z * Math.exp(-e.deltaY * 0.0015), x, y); }, { passive: false });
+    st0.addEventListener("dblclick", e => { const [x, y] = loc(e); setZ(z < 2 ? z * 2 : 1, x, y); });
+    zr.oninput = () => setZ(Number(zr.value));
+    $("#peZo", s).onclick = () => setZ(z / 1.25); $("#peZi", s).onclick = () => setZ(z * 1.25);
+    $("#peR", s).onclick = () => { rot = (rot + 1) % 4; ox = oy = 0; draw(); };
+    $("#peRs", s).onclick = () => { rot = 0; z = 1; ox = oy = 0; draw(); };
+    $("#peX", s).onclick = () => { closeSheet(); after && after(); };
+    $("#peS", s).onclick = async () => {
+      if (saving) return; saving = true; const btn = $("#peS", s), pe = $("#peE", s); btn.disabled = true; btn.textContent = "Menyimpan…"; pe.classList.add("hide");
+      try {
+        clamp(); const hd = document.createElement("canvas"); hd.width = hd.height = 512; paint(hd, 512);
+        const th = document.createElement("canvas"); th.width = th.height = 192; const g = th.getContext("2d"); g.imageSmoothingQuality = "high"; g.drawImage(hd, 0, 0, 192, 192);
+        const foto = jpegUnder(th, 42000), fotoHD = jpegUnder(hd, 135000);
+        if (!foto) throw new Error("Foto gagal dikompres. Coba foto lain.");
+        await api("setPhoto", { username: u, foto, fotoHD });
+        applyPhoto(u, foto, fotoHD); toast("Foto tersimpan."); closeSheet(); after && after();
+      } catch (e) { saving = false; btn.disabled = false; btn.textContent = "Simpan foto"; pe.textContent = "Gagal menyimpan foto: " + (e.message || e); pe.classList.remove("hide"); }
+    };
+    draw();
+  }
+  // pratinjau foto besar (zoom dekat): cubit / scroll / ketuk 2x / tombol, geser saat diperbesar
+  async function photoView(m) {
+    if (!m || !m.foto) return;
+    document.querySelectorAll(".pv-ov").forEach(o => o.remove());
+    const ov = document.createElement("div"); ov.className = "pv-ov"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-label", "Foto " + (m.surname || ""));
+    ov.innerHTML = `<div class="pv-top"><b>${esc(m.surname || "")}</b><small>${esc(m.jabatan || "")}</small><button class="pv-x" aria-label="Tutup">✕</button></div>
+      <div class="pv-st"><img class="pv-img" src="${m.foto}" alt="Foto ${esc(m.surname || "")}" draggable="false"></div>
+      <div class="pv-bar"><button data-pz="-1" aria-label="Perkecil">−</button><span class="pv-l">100%</span><button data-pz="1" aria-label="Perbesar">+</button><button data-pz="0">Pas layar</button></div>`;
+    document.body.appendChild(ov); requestAnimationFrame(() => ov.classList.add("on"));
+    const im = $(".pv-img", ov), stg = $(".pv-st", ov), lab = $(".pv-l", ov); let z = 1, x = 0, y = 0;
+    const lim = () => { const r = stg.getBoundingClientRect(), w = im.offsetWidth * z, h = im.offsetHeight * z, mx = Math.max(0, (w - r.width) / 2), my = Math.max(0, (h - r.height) / 2); x = Math.max(-mx, Math.min(mx, x)); y = Math.max(-my, Math.min(my, y)); };
+    const apply = () => { lim(); im.style.transform = `translate(${x}px,${y}px) scale(${z})`; lab.textContent = Math.round(z * 100) + "%"; ov.classList.toggle("zoomed", z > 1.01); };
+    const setZ = (nz, px = 0, py = 0) => { nz = Math.max(1, Math.min(6, nz)); const r = nz / z; x = px + (x - px) * r; y = py + (y - py) * r; z = nz; apply(); };
+    const rel = (cx0, cy0) => { const r = stg.getBoundingClientRect(); return [cx0 - r.left - r.width / 2, cy0 - r.top - r.height / 2]; };
+    const close = () => { document.removeEventListener("keydown", key, true); ov.classList.remove("on"); setTimeout(() => ov.remove(), 180); };
+    const key = e => { e.stopPropagation(); if (e.key === "Escape") close(); else if (e.key === "+" || e.key === "=") setZ(z * 1.3); else if (e.key === "-") setZ(z / 1.3); };
+    document.addEventListener("keydown", key, true);
+    $(".pv-x", ov).onclick = close;
+    ov.querySelectorAll("[data-pz]").forEach(b => b.onclick = () => { const d = Number(b.dataset.pz); if (!d) { z = 1; x = y = 0; apply(); } else setZ(d > 0 ? z * 1.4 : z / 1.4); });
+    const P = new Map(); let pinch = null, moved = false, lastTap = 0, tapT = 0;
+    stg.addEventListener("pointerdown", e => { stg.setPointerCapture(e.pointerId); P.set(e.pointerId, [e.clientX, e.clientY]); moved = false; if (P.size === 2) { const [a, b] = [...P.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), z }; } });
+    stg.addEventListener("pointermove", e => { if (!P.has(e.pointerId)) return; const p0 = P.get(e.pointerId); P.set(e.pointerId, [e.clientX, e.clientY]);
+      if (Math.abs(e.clientX - p0[0]) + Math.abs(e.clientY - p0[1]) > 1) moved = true;
+      if (P.size >= 2 && pinch) { const [a, b] = [...P.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]), [px, py] = rel((a[0] + b[0]) / 2, (a[1] + b[1]) / 2); setZ(pinch.z * d / Math.max(1, pinch.d), px, py); }
+      else if (z > 1.01) { x += e.clientX - p0[0]; y += e.clientY - p0[1]; apply(); } });
+    const up = e => { P.delete(e.pointerId); if (P.size < 2) pinch = null;
+      if (!moved && e.type === "pointerup") { const t = Date.now(); clearTimeout(tapT); if (t - lastTap < 320) { const [px, py] = rel(e.clientX, e.clientY); if (z > 1.01) { z = 1; x = y = 0; apply(); } else setZ(2.5, px, py); lastTap = 0; } else { lastTap = t; if (e.target !== im && z <= 1.01) tapT = setTimeout(close, 330); } } };
+    stg.addEventListener("pointerup", up); stg.addEventListener("pointercancel", up);
+    stg.addEventListener("wheel", e => { e.preventDefault(); const [px, py] = rel(e.clientX, e.clientY); setZ(z * Math.exp(-e.deltaY * 0.002), px, py); }, { passive: false });
+    // versi besar (dimuat saat dibuka)
+    try {
+      let hd = hdCache[m.username];
+      if (hd === undefined && !st.guest) { ov.classList.add("loading"); const r = await api("photo", { username: m.username }); hd = hdCache[m.username] = r.data || ""; }
+      if (hd && document.body.contains(ov)) im.src = hd;
+    } catch (e) { } finally { ov.classList.remove("loading"); }
+  }
   function bindPhoto(root, after) {
-    root.querySelectorAll("[data-phu]").forEach(i => i.onchange = async () => { const f = i.files[0]; if (!f) return; try { const d = await resizePhoto(f); await api("setPhoto", { username: i.dataset.phu, foto: d }); applyPhoto(i.dataset.phu, d); toast("Foto tersimpan."); after && after(); } catch (e) { toast(e.message); } });
-    root.querySelectorAll("[data-phd]").forEach(b => b.onclick = async () => { try { await api("setPhoto", { username: b.dataset.phd, foto: "" }); applyPhoto(b.dataset.phd, ""); toast("Foto dihapus."); after && after(); } catch (e) { toast(e.message); } });
+    root.querySelectorAll("[data-phu]").forEach(i => i.onchange = () => { const f = i.files[0]; i.value = ""; if (!f) return; photoEditor(f, i.dataset.phu, after); });
+    root.querySelectorAll("[data-phd]").forEach(b => b.onclick = async () => { if (!(await confirmBox("Hapus foto?", "Foto akun akan dihapus dan kembali ke inisial nama.", "Hapus"))) return after && after(); try { await api("setPhoto", { username: b.dataset.phd, foto: "" }); applyPhoto(b.dataset.phd, ""); toast("Foto dihapus."); after && after(); } catch (e) { toast(e.message); } });
+    root.querySelectorAll("[data-pvu]").forEach(b => b.onclick = e => { e.preventDefault(); e.stopPropagation(); photoView(st.byU[b.dataset.pvu] || (st.user && st.user.username === b.dataset.pvu ? st.user : null)); });
   }
   // ---------- kalender Indonesia: libur nasional (L) & cuti bersama (C) — SKB 3 Menteri 2026 & 2027 ----------
   const LIBUR = {
@@ -835,7 +961,7 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
   window.addEventListener("appinstalled", () => { installEvt = null; toast("Aplikasi Shift P3 terpasang di HP."); });
   const isStandalone = () => window.matchMedia && window.matchMedia("(display-mode: standalone)").matches || navigator.standalone;
   async function doInstall() { if (!installEvt) return installHelp(); installEvt.prompt(); try { await installEvt.userChoice; } catch (e) { } installEvt = null; }
-  const APP_VERSION = "1.8";
+  const APP_VERSION = "1.9";
   // versi baru (aplikasi terinstal): diperbarui otomatis tanpa tombol — menunggu sampai tidak ada formulir / jendela yang terbuka
   function appBusy() { const a = document.activeElement; return !!document.querySelector(".sheet, .dnd-ghost") || !!(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && !a.closest(".login")); }
   function autoUpdate(apply) {
@@ -2505,7 +2631,7 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
     const sa = lvl() >= 3;
     if (!sa) {
       const a = A(TODAY(), m.username);
-      const s0 = sheet(`<div class="prof" style="padding:6px 0 0"><div class="ava ${m.foto ? "ph" : ""}">${avaIn(m)}</div><h2>${esc(m.surname)}</h2><p>${esc(m.nama)}</p>${photoBlock(m)}
+      const s0 = sheet(`<div class="prof" style="padding:6px 0 0">${avaZoom(m)}<h2>${esc(m.surname)}</h2><p>${esc(m.nama)}</p>${photoBlock(m)}
         <dl class="kv"><dt>No. Reg</dt><dd>${esc(m.noReg)}</dd><dt>Jabatan</dt><dd>${esc(m.jabatan)}</dd><dt>Bagian</dt><dd>${esc(m.bagian)}</dd><dt>Area</dt><dd>${esc(m.area)}</dd><dt>Otoritas</dt><dd>${esc(m.otoritas)}</dd><dt>Hari ini</dt><dd>${esc(statusText(a, TODAY()))}</dd></dl></div>
         <div class="sheet-acts"><button class="btn ghost" data-close>Tutup</button></div>`);
       bindPhoto(s0, () => { closeSheet(); render(); memberSheet(st.byU[m.username] || m); }); return s0;
@@ -2513,7 +2639,7 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
     const x = m || Object.assign({ surname: "", nama: "", noReg: "", jabatan: "Operator", otoritas: "Member", bagian: "Maintenance", area: "Plant 3A", tim: "BD", kode: "E", payroll: "3A", urutPayroll: 99, namaPayroll: "", aktif: true, departemen: "Maintenance", akses: "Shift,Dashboard" }, prefill || {});
     const fld = (id, l, v, t = "text") => `<label class="fld"><span>${l}</span><input class="ctl" id="${id}" type="${t}" value="${esc(v)}"></label>`;
     const sel = (id, l, v, opts) => `<label class="fld"><span>${l}</span><select class="ctl" id="${id}">${opts.map(o => { const [k, t] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(k)}" ${k === v ? "selected" : ""}>${esc(t)}</option>`; }).join("")}</select></label>`;
-    const s = sheet(`${m ? `<div class="ph-top"><span class="ava ${m.foto ? "ph" : ""}">${avaIn(m)}</span>${photoBlock(m)}</div>` : ""}<h3>${m ? "Ubah member" : "Tambah member"}</h3><p class="sub">${m ? `Username: <b>${esc(m.username)}</b>${m.wajibGanti ? " · belum ganti password awal" : ""}` : "Username = nama panggilan (Surname). Password awal = Surname123."}</p>
+    const s = sheet(`${m ? `<div class="ph-top">${avaZoom(m)}${photoBlock(m)}</div>` : ""}<h3>${m ? "Ubah member" : "Tambah member"}</h3><p class="sub">${m ? `Username: <b>${esc(m.username)}</b>${m.wajibGanti ? " · belum ganti password awal" : ""}` : "Username = nama panggilan (Surname). Password awal = Surname123."}</p>
       <form id="mf">${fld("fs", "Surname / nama panggilan (username)", x.surname)}${fld("fn", "Nama lengkap", x.nama)}${fld("fr", "No. Reg (KODE di payroll)", x.noReg)}${fld("fj", "Jabatan", x.jabatan)}
       ${sel("fo", "Otoritas", x.otoritas, ["Super Admin", "Admin", "Member"])}${fld("fb", "Bagian", x.bagian)}${fld("fa", "Area", x.area)}<label class="fld"><span>Departemen</span><input class="ctl" id="fdp" type="text" value="${esc(x.departemen || "")}" placeholder="kosong = Maintenance" list="depL"></label><datalist id="depL"><option>Maintenance</option><option>Tooling</option><option>Produksi</option><option>Manufakturing</option><option>Operation</option><option>PPIC</option><option>QA / QC</option><option>Engineering</option></datalist>
       <label class="fld"><span>Akhir kontrak (opsional)</span><input class="ctl" id="fak" type="date" value="${esc(x.akhirKontrak || "")}"></label><p class="hint" style="text-align:left;margin:-4px 0 8px">Setelah tanggal ini akun otomatis nonaktif: tidak bisa masuk, tidak tampil di jadwal, dan tidak masuk rekap payroll. Kosongkan bila kontrak diperpanjang.</p>
@@ -2615,6 +2741,7 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
     sheet(`<h3>Panduan aplikasi Shift P3</h3><p class="sub">Versi ${APP_VERSION}. Panduan lengkap (PDF) bisa diminta ke Super Admin.</p>
       ${sec("1. Masuk & ganti password", `<ol class="steps"><li>Username = nama panggilan (contoh <b>katoni</b>).</li><li>Password awal diberikan Super Admin. Saat login pertama wajib membuat password baru (min. 6 karakter).</li><li>Lupa password: minta Super Admin menekan <b>Reset password</b>.</li><li>Belum punya akun: <b>Masuk sebagai tamu</b> › <b>Minta akun</b>.</li></ol>`, true)}
       ${sec("Dashboard (v0.4)", `<ol class="steps"><li>Kartu biru: ketuk <b>Shift 1/2/3</b> untuk melihat semua orang di shift itu, lengkap dengan jabatan, tim, dan jam. Ketuk <b>Off · Cuti</b> untuk daftar yang libur.</li><li><b>Geser kartu ke kiri/kanan</b> (atau tombol ‹ ›, atau ketuk tanggal di "7 hari ke depan") untuk melihat siapa yang masuk besok sampai 6 hari ke depan.</li><li>Tombol <b>Semua / P3A / P3B</b> memisahkan area. Titik kuning = P3A, oranye = P3B, biru = leader.</li><li>Kotak ringkasan periode (hari kerja, lembur hari biasa, overtime Sabtu, lembur Minggu, shift malam, off, cuti) bisa diketuk untuk melihat tanggal-tanggalnya; ketuk tanggal untuk membuka jadwal hari itu.</li></ol>`)}
+      ${sec("Baru di v1.9", `<ol class="steps"><li><b>Upload foto untuk member</b>: setiap member bisa mengganti foto sendiri dari menu Akun (ketuk foto) atau dari menu Member › ketuk nama sendiri › Tambah/Ganti foto. Foto dari kamera HP berukuran besar sekarang dibuka dengan aman.</li><li><b>Atur foto sebelum diunggah</b>: setelah memilih foto muncul halaman "Atur foto" — geser untuk memposisikan, cubit/scroll/slider untuk zoom, tombol Putar, lalu Simpan foto.</li><li><b>Pratinjau foto</b>: di menu Member, ketuk nama lalu ketuk fotonya untuk melihat versi besar. Bisa diperbesar dengan cubit, scroll, ketuk 2x, atau tombol +/−.</li></ol>`)}
       ${sec("Baru di v1.8", `<ol class="steps"><li><b>Update otomatis</b>: tidak ada lagi tombol "Perbarui" — aplikasi memuat ulang sendiri saat tidak ada formulir yang terbuka.</li><li><b>Monitor › Kecukupan orang</b>: tombol <b>Lihat di jadwal</b> langsung membuka tanggal & shift yang kurang orang.</li><li><b>Kosongkan jadwal</b> (Admin) di Bulanan / Mingguan / Harian: pilih tanggal + area (P3A, P3B, Shift Leader, AM/Admin/Gudang).</li><li><b>Alt + klik</b> nama di jadwal = hapus orang itu dari hari itu.</li><li><b>Riwayat &amp; undo</b>: tombol <b>Undo</b> di jadwal / menu Akun — kembalikan hingga 500 perubahan terakhir.</li><li><b>Log perubahan jadwal</b>: siapa mengubah jadwal siapa, kapan, dari → ke, dan alasannya — filter nama, pengubah, waktu, tanggal jadwal (tombol di jadwal, Monitor, menu Akun, dan di detail nama). Member melihat perubahan jadwalnya sendiri.</li><li><b>Kosongkan</b> per minggu di tampilan Bulanan.</li><li><b>Lampiran gambar</b> di pengajuan (mis. surat dokter), di bawah kolom alasan.</li><li><b>Tukar off</b>: hari masuk mengikuti aturan hari off-nya (jam, lembur, payroll).</li><li><b>Saya</b> (Super Admin): pilih nama untuk melihat urutan shift sebulan + tombol kembali ke nama sendiri.</li><li><b>Minta shift</b> detail per hari: tanpa lembur / dengan lembur (jam) / Shift 2 long; Sabtu normal / overtime.</li><li><b>Payroll bulanan</b>: catatan khusus tukar hari tanggal merah (mis. 25 Des, 5 Jan).</li></ol>`, true)}
       ${sec("Baru di v1.7", `<ol class="steps"><li><b>Kosongkan nama</b> (Admin): tekan-tahan / seret nama lalu lepas di luar kolom harinya → Kosongkan. Bisa juga ketuk nama → Status <b>Kosong</b>, atau pilih "— kosong —" di Atur jadwal per hari.</li><li><b>Warna tukar tanggal merah</b>: yang masuk di hari besar dan off penggantinya diberi bingkai &amp; titik warna yang sama (tiap tanggal merah warnanya berbeda).</li><li><b>Akhir kontrak</b> (Super Admin, form member): setelah tanggal itu akun otomatis nonaktif — tidak bisa masuk, tidak tampil di jadwal, dan tidak masuk rekap payroll.</li><li><b>Pilih Off langsung tukar off</b>: saat memilih status Off, pilihan pengganti (Otomatis / tanggal libur yang dikerjakan / tanggal lain) dan catatan langsung muncul.</li><li><b>Cuti bersama libur / masuk</b> (Admin): menu Akun › Cuti bersama — centang = ikut libur, tidak dicentang = masuk kerja biasa.</li></ol>`)}
       ${sec("Baru di v1.6", `<ol class="steps"><li><b>Tanggal merah = seperti hari Minggu</b>: seharusnya off. Yang masuk mendapat libur pengganti di hari lain; tanpa pengganti dihitung <b>lembur hari libur</b> (Monitor & rupiah memakai kelipatan hari libur). Di "Atur jadwal per hari" ada tombol <b>Jadikan semua off</b>.</li><li><b>Catatan off pengganti</b>: ketuk nama yang off → isi catatan. Off bisa direferensikan ke Minggu / tanggal merah di <b>minggu lain</b> (pilih "Tanggal lain…").</li><li><b>Tukar long shift</b> di menu Request: berikan ke rekan yang masuk di tanggal itu, atau pindahkan ke tanggal lain (Senin–Jumat).</li><li><b>Member</b>: ketuk nama sendiri di jadwal → pilih Minta off / Cuti / Ganti shift / Tukar shift / Tukar off / Tukar long.</li><li><b>Ekspor mingguan format payroll</b>: Ekspor › "Excel format payroll (minggu ini)" — tanggal 1–akhir bulan, hanya minggu terpilih yang diisi.</li><li><b>Monitor</b>: filter Periode gaji / Minggu / Tanggal (bebas) / 1 Tahun.</li></ol>`)}
@@ -2638,7 +2765,7 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
   function renderAkun() {
     const m = st.user, adm = lvl() >= 2;
     $("#pg").innerHTML = head("Akun") + `
-      <div class="card prof"><label class="ava ava-up ${(st.byU[m.username] || m).foto ? "ph" : ""}" title="Ketuk untuk mengganti foto">${avaIn(st.byU[m.username] || m)}<span class="ava-cam">${ic("upload", 14)}</span><input type="file" accept="image/*" data-phu="${esc(m.username)}" hidden></label><p class="hint" style="margin:-4px 0 8px">Ketuk foto untuk ${(st.byU[m.username] || m).foto ? "mengganti" : "menambah"} foto${(st.byU[m.username] || m).foto ? ` · <button class="lnk" data-phd="${esc(m.username)}">Hapus</button>` : ""}</p><h2>${esc(m.surname)}</h2><p>${esc(m.nama)}</p>
+      <div class="card prof"><label class="ava ava-up ${(st.byU[m.username] || m).foto ? "ph" : ""}" title="Ketuk untuk mengganti foto">${avaIn(st.byU[m.username] || m)}<span class="ava-cam">${ic("upload", 14)}</span><input type="file" accept="image/*" data-phu="${esc(m.username)}" hidden></label><p class="hint" style="margin:-4px 0 8px">Ketuk foto untuk ${(st.byU[m.username] || m).foto ? "mengganti" : "menambah"} foto${(st.byU[m.username] || m).foto ? ` · <button class="lnk" data-pvu="${esc(m.username)}">Lihat</button> · <button class="lnk" data-phd="${esc(m.username)}">Hapus</button>` : ""}</p><h2>${esc(m.surname)}</h2><p>${esc(m.nama)}</p>
         <dl class="kv"><dt>Username</dt><dd>${esc(m.username)}</dd><dt>No. Reg</dt><dd>${esc(m.noReg)}</dd><dt>Jabatan</dt><dd>${esc(m.jabatan)}</dd><dt>Bagian</dt><dd>${esc(m.bagian)}</dd><dt>Area</dt><dd>${esc(m.area)}</dd><dt>Otoritas</dt><dd><span class="pill ${ROLE_CLS[m.otoritas]}">${esc(m.otoritas)}</span></dd></dl></div>
       <div class="sec-h"><h2>Pengaturan</h2></div>
       <div class="menu-l">
