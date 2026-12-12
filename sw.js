@@ -1,5 +1,5 @@
 /* Service worker aplikasi Shift P3: menyimpan tampilan supaya cepat dibuka; data selalu dari Google Spreadsheet */
-const CACHE = "shift-p3-202612120305";
+const CACHE = "shift-p3-202612122003";
 const SHELL = ["./", "index.html", "config.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL))); });   // versi baru dipasang otomatis oleh aplikasi saat tidak ada formulir terbuka
 self.addEventListener("message", e => { if (e.data === "skip") self.skipWaiting(); });

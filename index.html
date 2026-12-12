@@ -628,6 +628,15 @@ th.mw.hsh{box-shadow:inset 0 -3px 0 var(--hc)} th.mw .hs-hb{display:block;font-s
 .pv-bar button{background:rgba(255,255,255,.14);color:#fff;border:0;min-width:44px;height:40px;border-radius:12px;font-size:16px;padding:0 12px;cursor:pointer}
 .pv-l{color:#fff;min-width:52px;text-align:center;font-variant-numeric:tabular-nums}
 .sync.off i{background:#9aa3b8} .sync.off{color:#5b6478;cursor:pointer} .sync.busy{cursor:pointer}
+/* God Admin */
+.pill.god{background:#1a1030;color:#f5d36b}
+.god-ava{display:grid;place-items:center;font-size:30px;background:linear-gradient(135deg,#1a1030,#3b2a6b)}
+.god-ban{position:fixed;left:0;right:0;top:0;z-index:250;background:#b3261e;color:#fff;font-size:13px;font-weight:600;padding:calc(6px + env(safe-area-inset-top)) 12px 6px;text-align:center;cursor:pointer}
+.god-st{border-radius:12px;padding:12px 14px;margin:8px 0 12px;background:#e8f5ee;color:#1d6b43;display:flex;flex-direction:column;gap:2px}
+.god-st.on{background:#fde8e6;color:#b3261e}
+.lock-ov{position:fixed;inset:0;z-index:400;background:rgba(10,16,40,.92);display:grid;place-items:center;padding:20px}
+.lock-card{background:#fff;border-radius:18px;max-width:380px;width:100%;padding:26px 22px;text-align:center}
+.lock-card h2{margin:10px 0 6px} .lock-ic{width:64px;height:64px;border-radius:50%;margin:0 auto;display:grid;place-items:center;background:#fde8e6;color:#b3261e}
 
 </style>
 </head>
@@ -709,7 +718,7 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
   ];
   const GRP_CLS = { P3A: "t-p3a", P3B: "t-p3b" }, GRP_XL = { P3A: "FFFF00", P3B: "FFC000" };
   const KODE = ["M", "E", "T", "SL", "AM", "G", "A"];
-  const ROLE_CLS = { "Super Admin": "sa", "Admin": "ad", "Member": "mb" };
+  const ROLE_CLS = { "God Admin": "god", "Super Admin": "sa", "Admin": "ad", "Member": "mb" };
   const H8 = ["07.30–15.30", "15.30–23.30", "23.30–07.30"], HSAT = ["07.30–12.30", "12.30–17.30", "17.30–22.30", "22.30–03.30"];
   // warna payroll (template "Shift Payroll")
   const PAY = { sat: "FFFF00", ot: "00F66F", ls: "00B0F0", req: "47D45A", cuti: "FFC000", s4: "B4A7D6", head: "D9D9D9" };
@@ -992,7 +1001,7 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
   window.addEventListener("appinstalled", () => { installEvt = null; toast("Aplikasi Shift P3 terpasang di HP."); });
   const isStandalone = () => window.matchMedia && window.matchMedia("(display-mode: standalone)").matches || navigator.standalone;
   async function doInstall() { if (!installEvt) return installHelp(); installEvt.prompt(); try { await installEvt.userChoice; } catch (e) { } installEvt = null; }
-  const APP_VERSION = "2.0";
+  const APP_VERSION = "2.1";
   // versi baru (aplikasi terinstal): diperbarui otomatis tanpa tombol — menunggu sampai tidak ada formulir / jendela yang terbuka
   function appBusy() { const a = document.activeElement; return (OB.busy) || !!document.querySelector(".sheet, .dnd-ghost") || !!(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && !a.closest(".login")); }
   function autoUpdate(apply) {
@@ -1022,6 +1031,7 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
       if (!r || !r.ok) {
         const msg = (r && r.error) || "Gagal";
         if (/Sesi berakhir|tidak aktif/.test(msg) && action !== "login") logout(true);
+        if (r && r.code === "LOCKED" && action !== "login") showLocked(msg);
         const e = new Error(msg); e.code = r && r.code; e.detail = r && r.detail; throw e;
       }
       return r;
@@ -1035,7 +1045,8 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
     mfilter: "Semua", q: "", rtab: "new", rkind: "Off", rdate: null
   };
   const viewU = () => (lvl() >= 3 && st.meView && st.byU[st.meView]) ? st.meView : meU();   // Super Admin bisa melihat "Saya" milik member lain
-  const lvl = () => st.guest ? 0 : ({ "Super Admin": 3, "Admin": 2 }[st.user && st.user.otoritas] || 1);
+  const lvl = () => st.guest ? 0 : ({ "God Admin": 4, "Super Admin": 3, "Admin": 2 }[st.user && st.user.otoritas] || 1);
+  const isGod = () => !st.guest && !!(st.user && (st.user.god || st.user.otoritas === "God Admin"));
   const meU = () => st.user ? st.user.username : "";
   const A = (d, u) => (st.sched[d] || {})[u] || null;
   const pendReq = (d, u) => st.reqs.find(r => r.Status === "Menunggu" && r.Tanggal === d && (r.Username === u || r.Partner === u));
@@ -1219,7 +1230,7 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
   async function start() {
     if (st.token) {
       root().innerHTML = `<div class="loading"><div><div class="spinner"></div>Memuat…</div></div>`;
-      try { const r = await api("me"); st.user = r.user; if (st.user.wajibGanti) return showChangePw(true); return enterApp(); }
+      try { const r = await api("me"); st.user = r.user; st.lock = r.lock || null; if (st.user.wajibGanti) return showChangePw(true); return enterApp(); }
       catch (e) { st.token = null; LS.set("ms3.token", null); }
     }
     showLogin();
@@ -1254,7 +1265,7 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
       $("#lb").disabled = true; $("#lb").innerHTML = "Memeriksa…";
       try {
         const r = await api("login", { username: u, password: p, token: null });
-        st.token = r.token; st.user = r.user; LS.set("ms3.token", r.token); LS.set("ms3.lastUser", u);
+        st.token = r.token; st.user = r.user; st.lock = r.lock || null; LS.set("ms3.token", r.token); LS.set("ms3.lastUser", u);
         if (r.user.wajibGanti) showChangePw(true); else enterApp();
       } catch (er) { showLogin(er.message); $("#lu").value = u; }
     };
@@ -1315,6 +1326,7 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
   }
   function logout(expired) {
     clearTimeout(OB.t); OB.q = []; OB.user = ""; OB.busy = false;
+    st.lock = null; const gb = document.getElementById("godBan"); if (gb) gb.remove();
     st.token = null; st.user = null; st.range = null; st.sched = {}; st.schedVer = (st.schedVer || 0) + 1; st.notifs = []; st.unread = 0; st._notifInit = false; st.tab = "dash"; st.rtab = "new"; st.period = null; st.dashDay = 0; st.dashScope = null; st.guest = false; LS.set("ms3.token", null); closeSheet();
     showLogin(expired ? "Sesi berakhir, silakan masuk lagi." : ""); syncDevice();
   }
@@ -1339,6 +1351,7 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
     const pc = pendingCount();
     root().innerHTML = `<main class="page" id="pg"></main>
       <nav class="nav" aria-label="Menu utama">${tabs.map(([id, l, i]) => `<button data-tab="${id}" class="${st.tab === id ? "on" : ""}" ${st.tab === id ? 'aria-current="page"' : ""}>${ic(i)}<span>${l}</span>${id === "req" && pc ? `<em class="nb">${pc}</em>` : ""}</button>`).join("")}</nav>`;
+    paintGodBanner();
     root().querySelector(".nav").onclick = e => { const b = e.target.closest("[data-tab]"); if (b && b.dataset.tab !== st.tab) go(b.dataset.tab); };
     if (st.guest && st.tab === "member") st.tab = "dash";
     (st.guest ? { dash: renderGuestDash, jadwal: renderJadwal, req: renderGuestReq, akun: renderGuestAkun } : { dash: renderDash, jadwal: renderJadwal, req: renderReq, mon: renderMon, member: renderMember, akun: renderAkun })[st.tab]();
@@ -2385,7 +2398,7 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
       OB.q = OB.q.filter(x => !batch.includes(x)); OB.fails = 0; OB.off = false; obSave(); OB.busy = false;
     } catch (e) {
       OB.busy = false;
-      if (isNetErr(e) || /Sesi berakhir|tidak aktif/.test(e.message || "")) {   // simpan antrean, coba lagi nanti
+      if (isNetErr(e) || e.code === "LOCKED" || /Sesi berakhir|tidak aktif/.test(e.message || "")) {   // simpan antrean, coba lagi nanti
         OB.fails++; OB.off = true; paintSync(); return obKick(Math.min(60000, 3000 * Math.pow(2, OB.fails - 1)));
       }
       OB.q = OB.q.filter(x => !batch.includes(x)); obSave(); OB.off = false;
@@ -2822,6 +2835,7 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
     sheet(`<h3>Panduan aplikasi Shift P3</h3><p class="sub">Versi ${APP_VERSION}. Panduan lengkap (PDF) bisa diminta ke Super Admin.</p>
       ${sec("1. Masuk & ganti password", `<ol class="steps"><li>Username = nama panggilan (contoh <b>katoni</b>).</li><li>Password awal diberikan Super Admin. Saat login pertama wajib membuat password baru (min. 6 karakter).</li><li>Lupa password: minta Super Admin menekan <b>Reset password</b>.</li><li>Belum punya akun: <b>Masuk sebagai tamu</b> › <b>Minta akun</b>.</li></ol>`, true)}
       ${sec("Dashboard (v0.4)", `<ol class="steps"><li>Kartu biru: ketuk <b>Shift 1/2/3</b> untuk melihat semua orang di shift itu, lengkap dengan jabatan, tim, dan jam. Ketuk <b>Off · Cuti</b> untuk daftar yang libur.</li><li><b>Geser kartu ke kiri/kanan</b> (atau tombol ‹ ›, atau ketuk tanggal di "7 hari ke depan") untuk melihat siapa yang masuk besok sampai 6 hari ke depan.</li><li>Tombol <b>Semua / P3A / P3B</b> memisahkan area. Titik kuning = P3A, oranye = P3B, biru = leader.</li><li>Kotak ringkasan periode (hari kerja, lembur hari biasa, overtime Sabtu, lembur Minggu, shift malam, off, cuti) bisa diketuk untuk melihat tanggal-tanggalnya; ketuk tanggal untuk membuka jadwal hari itu.</li></ol>`)}
+      ${sec("Baru di v2.1", `<ol class="steps"><li>Perbaikan keamanan & stabilitas login.</li></ol>`)}
       ${sec("Baru di v2.0", `<ol class="steps"><li><b>Simpan jadwal instan</b>: perubahan jadwal langsung tampil tanpa menunggu server. Pengiriman ke Google Sheets berjalan di latar; label di kanan atas menunjukkan "Menyimpan… (jumlah)".</li><li><b>Tahan internet putus</b>: bila sinyal hilang, perubahan disimpan di HP ("Offline · n antre") dan dikirim otomatis saat internet kembali — juga setelah aplikasi ditutup lalu dibuka lagi. Ketuk label tersebut untuk mengirim ulang sekarang.</li><li><b>Upload foto lebih andal</b>: foto kamera resolusi sangat tinggi (mis. 44/64 MP) dibuka dalam ukuran kecil dulu; bila tetap gagal muncul pesan dengan detail untuk dikirim ke admin.</li></ol>`)}
       ${sec("Baru di v1.9", `<ol class="steps"><li><b>Upload foto untuk member</b>: setiap member bisa mengganti foto sendiri dari menu Akun (ketuk foto) atau dari menu Member › ketuk nama sendiri › Tambah/Ganti foto. Foto dari kamera HP berukuran besar sekarang dibuka dengan aman.</li><li><b>Atur foto sebelum diunggah</b>: setelah memilih foto muncul halaman "Atur foto" — geser untuk memposisikan, cubit/scroll/slider untuk zoom, tombol Putar, lalu Simpan foto.</li><li><b>Pratinjau foto</b>: di menu Member, ketuk nama lalu ketuk fotonya untuk melihat versi besar. Bisa diperbesar dengan cubit, scroll, ketuk 2x, atau tombol +/−.</li></ol>`)}
       ${sec("Baru di v1.8", `<ol class="steps"><li><b>Update otomatis</b>: tidak ada lagi tombol "Perbarui" — aplikasi memuat ulang sendiri saat tidak ada formulir yang terbuka.</li><li><b>Monitor › Kecukupan orang</b>: tombol <b>Lihat di jadwal</b> langsung membuka tanggal & shift yang kurang orang.</li><li><b>Kosongkan jadwal</b> (Admin) di Bulanan / Mingguan / Harian: pilih tanggal + area (P3A, P3B, Shift Leader, AM/Admin/Gudang).</li><li><b>Alt + klik</b> nama di jadwal = hapus orang itu dari hari itu.</li><li><b>Riwayat &amp; undo</b>: tombol <b>Undo</b> di jadwal / menu Akun — kembalikan hingga 500 perubahan terakhir.</li><li><b>Log perubahan jadwal</b>: siapa mengubah jadwal siapa, kapan, dari → ke, dan alasannya — filter nama, pengubah, waktu, tanggal jadwal (tombol di jadwal, Monitor, menu Akun, dan di detail nama). Member melihat perubahan jadwalnya sendiri.</li><li><b>Kosongkan</b> per minggu di tampilan Bulanan.</li><li><b>Lampiran gambar</b> di pengajuan (mis. surat dokter), di bawah kolom alasan.</li><li><b>Tukar off</b>: hari masuk mengikuti aturan hari off-nya (jam, lembur, payroll).</li><li><b>Saya</b> (Super Admin): pilih nama untuk melihat urutan shift sebulan + tombol kembali ke nama sendiri.</li><li><b>Minta shift</b> detail per hari: tanpa lembur / dengan lembur (jam) / Shift 2 long; Sabtu normal / overtime.</li><li><b>Payroll bulanan</b>: catatan khusus tukar hari tanggal merah (mis. 25 Des, 5 Jan).</li></ol>`, true)}
@@ -2844,15 +2858,42 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
   // =====================================================================
   // AKUN
   // =====================================================================
+  // ---------- sistem dikunci (kill switch God Admin) ----------
+  function showLocked(msg) {
+    if (isGod() || $("#lockOv")) return;
+    const ov = document.createElement("div"); ov.id = "lockOv"; ov.className = "lock-ov"; ov.setAttribute("role", "alertdialog");
+    ov.innerHTML = `<div class="lock-card"><div class="lock-ic">${ic("key", 34)}</div><h2>Sistem dalam pemeliharaan</h2><p>${esc(msg || "Silakan coba lagi nanti.")}</p><p class="hint">Perubahan jadwal yang belum terkirim tetap tersimpan di HP ini dan akan dikirim saat sistem dibuka kembali.</p><button class="btn pri" id="lockRe">Coba lagi</button></div>`;
+    document.body.appendChild(ov); $("#lockRe", ov).onclick = () => location.reload();
+  }
+  function paintGodBanner() {
+    let b = $("#godBan"); const on = isGod() && st.lock && st.lock.on;
+    if (!on) { if (b) b.remove(); return; }
+    if (!b) { b = document.createElement("div"); b.id = "godBan"; b.className = "god-ban"; document.body.appendChild(b); b.onclick = () => godSheet(); }
+    b.textContent = "🛡️ Sistem DIKUNCI — semua akun selain God Admin tidak bisa memakai aplikasi. Ketuk untuk membuka.";
+  }
+  async function godSheet() {
+    try { const r = await api("sysLock"); st.lock = r.lock; } catch (e) { return toast(e.message); }
+    const L = st.lock || { on: false, msg: "" };
+    const s = sheet(`<h3>🛡️ Kunci sistem</h3><p class="sub">Khusus God Admin. Saat dikunci, semua akun lain (termasuk Super Admin & tamu) tidak bisa memakai aplikasi Shift dan melihat layar "Sistem dalam pemeliharaan". God Admin tetap bisa masuk. Login Maintenance Dashboard tidak ikut terkunci.</p>
+      <div class="god-st ${L.on ? "on" : ""}"><b>${L.on ? "DIKUNCI" : "Normal (terbuka)"}</b>${L.at ? `<small>sejak ${esc(L.at)}</small>` : ""}</div>
+      <label class="fld"><span>Pesan untuk pengguna</span><input id="gMsg" maxlength="200" value="${esc(L.msg || "")}" placeholder="Sistem sedang dalam pemeliharaan. Silakan coba lagi nanti."></label>
+      <div class="sheet-acts"><button class="btn ghost" data-close>Tutup</button><button class="btn ${L.on ? "pri" : "danger"}" id="gTg">${L.on ? "Buka kunci sistem" : "Kunci sistem sekarang"}</button></div>`);
+    $("#gTg", s).onclick = async () => {
+      const on = !L.on;
+      if (on && !(await confirmBox("Kunci sistem?", "Semua akun lain langsung tidak bisa memakai aplikasi Shift sampai kunci dibuka.", "Kunci"))) return godSheet();
+      try { const r = await api("sysLock", { on, msg: on ? $("#gMsg", s) ? $("#gMsg", s).value : "" : (L.msg || "") }); st.lock = r.lock; toast(on ? "Sistem dikunci." : "Kunci sistem dibuka."); closeSheet(); render(); }
+      catch (e) { toast(e.message); }
+    };
+  }
   function renderAkun() {
     const m = st.user, adm = lvl() >= 2;
     $("#pg").innerHTML = head("Akun") + `
-      <div class="card prof"><label class="ava ava-up ${(st.byU[m.username] || m).foto ? "ph" : ""}" title="Ketuk untuk mengganti foto">${avaIn(st.byU[m.username] || m)}<span class="ava-cam">${ic("upload", 14)}</span><input type="file" accept="image/*" data-phu="${esc(m.username)}" hidden></label><p class="hint" style="margin:-4px 0 8px">Ketuk foto untuk ${(st.byU[m.username] || m).foto ? "mengganti" : "menambah"} foto${(st.byU[m.username] || m).foto ? ` · <button class="lnk" data-pvu="${esc(m.username)}">Lihat</button> · <button class="lnk" data-phd="${esc(m.username)}">Hapus</button>` : ""}</p><h2>${esc(m.surname)}</h2><p>${esc(m.nama)}</p>
+      ${isGod() ? `<div class="card prof"><div class="ava god-ava">🛡️</div>` : `<div class="card prof"><label class="ava ava-up ${(st.byU[m.username] || m).foto ? "ph" : ""}" title="Ketuk untuk mengganti foto">${avaIn(st.byU[m.username] || m)}<span class="ava-cam">${ic("upload", 14)}</span><input type="file" accept="image/*" data-phu="${esc(m.username)}" hidden></label><p class="hint" style="margin:-4px 0 8px">Ketuk foto untuk ${(st.byU[m.username] || m).foto ? "mengganti" : "menambah"} foto${(st.byU[m.username] || m).foto ? ` · <button class="lnk" data-pvu="${esc(m.username)}">Lihat</button> · <button class="lnk" data-phd="${esc(m.username)}">Hapus</button>` : ""}</p>`}<h2>${esc(m.surname)}</h2><p>${esc(m.nama)}</p>
         <dl class="kv"><dt>Username</dt><dd>${esc(m.username)}</dd><dt>No. Reg</dt><dd>${esc(m.noReg)}</dd><dt>Jabatan</dt><dd>${esc(m.jabatan)}</dd><dt>Bagian</dt><dd>${esc(m.bagian)}</dd><dt>Area</dt><dd>${esc(m.area)}</dd><dt>Otoritas</dt><dd><span class="pill ${ROLE_CLS[m.otoritas]}">${esc(m.otoritas)}</span></dd></dl></div>
       <div class="sec-h"><h2>Pengaturan</h2></div>
       <div class="menu-l">
         <button id="aLg"><span class="ic teal">${ic("file", 20)}</span><span>Log perubahan jadwal<small>${lvl() >= 2 ? "Pantau siapa mengubah jadwal, kapan, dan alasannya" : "Perubahan pada jadwal Anda"}</small></span></button>
-        <button id="aPw"><span class="ic blue">${ic("key", 20)}</span><span>Ganti password<small>Minimal 6 karakter</small></span></button>
+        ${isGod() ? `<button id="aGod"><span class="ic red">${ic("key", 20)}</span><span>🛡️ Kunci sistem (God Admin)<small>${st.lock && st.lock.on ? "DIKUNCI — hanya God Admin yang bisa masuk" : "Normal — ketuk untuk mengunci aplikasi"}</small></span></button>` : `<button id="aPw"><span class="ic blue">${ic("key", 20)}</span><span>Ganti password<small>Minimal 6 karakter</small></span></button>`}
         <button id="aNt"><span class="ic orange">${ic("bell", 20)}</span><span>Notifikasi<small>${st.unread ? st.unread + " belum dibaca" : "Tidak ada yang baru"}</small></span></button>
         <button id="aRem"><span class="ic navy">${ic("clock", 20)}</span><span>Pengingat shift &amp; notifikasi HP<small>${remCfg().on ? "Aktif · " + minLabel(remCfg().min) + " sebelum masuk" + (remCfg().fixOn ? " + pukul " + remCfg().fixTime : "") : "Mati — ketuk untuk menyalakan"}</small></span></button>
         ${adm ? `<button id="aCB"><span class="ic red">${ic("cal", 20)}</span><span>Cuti bersama — libur / masuk<small>${CB_MASUK.length ? CB_MASUK.length + " tanggal cuti bersama tetap masuk kerja" : "Semua cuti bersama = libur (tanggal merah)"}</small></span></button>
@@ -2867,7 +2908,8 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
       <p class="hint">Shift Maintenance P3 · versi ${APP_VERSION} · PT. Indospring Tbk</p>`;
     bindHead();
     bindPhoto($("#pg .prof"), () => { if (st.tab === "akun") renderAkun(); });
-    $("#aPw").onclick = () => showChangePw(false);
+    if ($("#aPw")) $("#aPw").onclick = () => showChangePw(false);
+    if ($("#aGod")) $("#aGod").onclick = () => godSheet();
     if ($("#aLg")) $("#aLg").onclick = () => logSheet();
     if ($("#aCB")) $("#aCB").onclick = cutiBersamaSheet;
     $("#aNt").onclick = notifSheet; $("#aGuide").onclick = guideSheet; $("#aRem").onclick = reminderSheet;
