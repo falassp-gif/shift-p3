@@ -637,6 +637,8 @@ th.mw.hsh{box-shadow:inset 0 -3px 0 var(--hc)} th.mw .hs-hb{display:block;font-s
 .lock-ov{position:fixed;inset:0;z-index:400;background:rgba(10,16,40,.92);display:grid;place-items:center;padding:20px}
 .lock-card{background:#fff;border-radius:18px;max-width:380px;width:100%;padding:26px 22px;text-align:center}
 .lock-card h2{margin:10px 0 6px} .lock-ic{width:64px;height:64px;border-radius:50%;margin:0 auto;display:grid;place-items:center;background:#fde8e6;color:#b3261e}
+.fp-l{display:block;margin:10px auto 2px;font-size:14px}
+.login .sheet-card .sub{color:#5b6478;opacity:1;text-shadow:none}
 
 </style>
 </head>
@@ -1001,7 +1003,7 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
   window.addEventListener("appinstalled", () => { installEvt = null; toast("Aplikasi Shift P3 terpasang di HP."); });
   const isStandalone = () => window.matchMedia && window.matchMedia("(display-mode: standalone)").matches || navigator.standalone;
   async function doInstall() { if (!installEvt) return installHelp(); installEvt.prompt(); try { await installEvt.userChoice; } catch (e) { } installEvt = null; }
-  const APP_VERSION = "2.1";
+  const APP_VERSION = "2.2";
   // versi baru (aplikasi terinstal): diperbarui otomatis tanpa tombol — menunggu sampai tidak ada formulir / jendela yang terbuka
   function appBusy() { const a = document.activeElement; return (OB.busy) || !!document.querySelector(".sheet, .dnd-ghost") || !!(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && !a.closest(".login")); }
   function autoUpdate(apply) {
@@ -1245,23 +1247,25 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
         <p class="sub">Masuk untuk melihat jadwal, mengajukan off / tukar shift, dan mengelola member.</p></div>
       <form class="sheet-card" id="lf" novalidate>
         ${errMsg ? `<p class="err" role="alert">${esc(errMsg)}</p>` : ""}
-        <label class="fld"><span>Username</span><div class="inp">${ic("user")}<input id="lu" autocomplete="username" autocapitalize="none" placeholder="Nama panggilan, contoh: alfan" value="${esc(LS.get("ms3.lastUser") || "")}"></div></label>
+        <label class="fld"><span>Username atau email</span><div class="inp">${ic("user")}<input id="lu" autocomplete="username" autocapitalize="none" inputmode="email" placeholder="Nama panggilan atau email" value="${esc(LS.get("ms3.lastUser") || "")}"></div></label>
         <label class="fld"><span>Password</span><div class="inp">${ic("lock")}<input id="lp" type="password" autocomplete="current-password" placeholder="Masukkan password"><button type="button" id="eye" aria-label="Tampilkan password">${ic("eye")}</button></div></label>
         <button class="btn-main" id="lb">Masuk ${ic("arrow", 20)}</button>
+        <button type="button" class="lnk fp-l" id="fpBtn">Lupa password?</button>
         <button type="button" class="btn-guest" id="guestBtn">${ic("eye", 18)} Masuk sebagai tamu <small>(hanya melihat)</small></button>
         ${mode() === "demo" ? "" : `<button type="button" class="btn-guest btn-req" id="reqBtn">${ic("user", 18)} Belum punya akun? <b>Minta akun</b></button>`}
         ${!isStandalone() && !IS_GAS ? `<button type="button" class="btn-inst ${installEvt ? "" : "hide"}" id="instBtn">${ic("download", 18)} Instal aplikasi di HP ini</button>` : ""}
-        ${mode() === "demo" ? `<p class="hint">Mode demo · coba <b>alfan</b>/Alfan123 (Super Admin), <b>widi</b>/Widi123 (Admin), <b>katoni</b>/Katoni123 (Member)</p>` : `<p class="hint">Username = nama panggilan. Lupa password? Hubungi Super Admin.</p>`}
+        ${mode() === "demo" ? `<p class="hint">Mode demo · coba <b>alfan</b>/Alfan123 (Super Admin), <b>widi</b>/Widi123 (Admin), <b>katoni</b>/Katoni123 (Member)</p>` : `<p class="hint">Masuk dengan nama panggilan atau email terdaftar. Lupa password? Ketuk <b>Lupa password</b> (kode dikirim ke email) atau hubungi Super Admin.</p>`}
       </form>
       <button class="mode-pill" id="mp">⚙ ${modeLabel()}</button></section>`;
     $("#eye").onclick = () => { const i = $("#lp"); i.type = i.type === "password" ? "text" : "password"; $("#eye").innerHTML = ic(i.type === "password" ? "eye" : "eyeoff"); };
     $("#mp").onclick = () => { if (mode() !== "gas" && !(mode() === "http" && DEF_SERVER)) serverSheet(); };
     if ($("#instBtn")) $("#instBtn").onclick = doInstall;
     $("#guestBtn").onclick = enterGuest;
+    $("#fpBtn").onclick = () => forgotSheet($("#lu").value.trim());
     if ($("#reqBtn")) $("#reqBtn").onclick = reqSheet;
     $("#lf").onsubmit = async e => {
       e.preventDefault(); const u = $("#lu").value.trim(), p = $("#lp").value;
-      if (!u || !p) return showLogin("Isi username dan password.");
+      if (!u || !p) return showLogin("Isi username/email dan password.");
       $("#lb").disabled = true; $("#lb").innerHTML = "Memeriksa…";
       try {
         const r = await api("login", { username: u, password: p, token: null });
@@ -1303,6 +1307,69 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
       try { const r = await api("saveSettings", { values: { CutiBersamaMasuk: JSON.stringify(masuk) } }); st.settings = r.settings; applyCB(masuk); closeSheet(); toast(masuk.length ? `${masuk.length} tanggal cuti bersama diset masuk kerja.` : "Semua cuti bersama = libur."); render(); }
       catch (e) { const er = $("#cbe", s); er.textContent = e.message; er.classList.remove("hide"); $("#cbs", s).disabled = false; } };
   }
+  // ---------- lupa password (kode ke email) ----------
+  function forgotSheet(pre) {
+    let id = pre || "", info = null;
+    const s = sheet(`<h3>Lupa password</h3><div id="fpB"></div>`), box = $("#fpB", s);
+    const step1 = () => {
+      box.innerHTML = `<p class="sub">Masukkan username (nama panggilan) atau email terdaftar. Kode reset 6 angka akan dikirim ke email akun tersebut.</p>
+        <form id="fp1" novalidate><label class="fld"><span>Username atau email</span><input class="ctl" id="fpId" autocapitalize="none" autocomplete="username" value="${esc(id)}"></label>
+        <p class="err hide" id="fpE" role="alert"></p><p class="hint" style="text-align:left">Belum mendaftarkan email? Minta Super Admin menekan <b>Reset password</b>.</p>
+        <div class="sheet-acts"><button type="button" class="btn ghost" data-close>Batal</button><button class="btn pri" id="fpS">Kirim kode</button></div></form>`;
+      $("#fp1", s).onsubmit = async e => {
+        e.preventDefault(); id = $("#fpId", s).value.trim(); const pe = $("#fpE", s), b = $("#fpS", s);
+        if (!id) { pe.textContent = "Isi username atau email."; return pe.classList.remove("hide"); }
+        b.disabled = true; b.textContent = "Mengirim…";
+        try { info = await api("forgotPassword", { id, token: null }); step2(); }
+        catch (er) { pe.textContent = er.message; pe.classList.remove("hide"); b.disabled = false; b.textContent = "Kirim kode"; }
+      };
+    };
+    const step2 = () => {
+      box.innerHTML = `<p class="sub">Kode dikirim ke <b>${esc(info.to)}</b> untuk akun <b>${esc(info.username)}</b>. Berlaku 15 menit — cek juga folder Spam/Promosi.</p>
+        ${info.demoCode ? `<p class="hint">Mode demo · kode: <b>${esc(info.demoCode)}</b></p>` : ""}
+        <form id="fp2" novalidate><label class="fld"><span>Kode dari email</span><input class="ctl" id="fpC" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6 angka"></label>
+        <label class="fld"><span>Password baru</span><input class="ctl" type="password" id="fpP1" autocomplete="new-password" minlength="6"></label>
+        <label class="fld"><span>Ulangi password baru</span><input class="ctl" type="password" id="fpP2" autocomplete="new-password"></label>
+        <p class="err hide" id="fpE" role="alert"></p>
+        <div class="sheet-acts"><button type="button" class="btn ghost" id="fpR">Kirim ulang kode</button><button class="btn pri" id="fpS">Simpan & masuk</button></div></form>`;
+      $("#fpR", s).onclick = () => step1();
+      $("#fp2", s).onsubmit = async e => {
+        e.preventDefault(); const pe = $("#fpE", s), b = $("#fpS", s), fail = m => { pe.textContent = m; pe.classList.remove("hide"); };
+        const c = $("#fpC", s).value.replace(/\D/g, ""), p1 = $("#fpP1", s).value, p2 = $("#fpP2", s).value;
+        if (c.length !== 6) return fail("Kode terdiri dari 6 angka."); if (p1.length < 6) return fail("Password minimal 6 karakter."); if (p1 !== p2) return fail("Ulangi password tidak sama.");
+        b.disabled = true; b.textContent = "Menyimpan…";
+        try {
+          const r = await api("resetWithCode", { id: info.username, code: c, pw: p1, token: null });
+          const L = await api("login", { username: r.username, password: p1, token: null });
+          st.token = L.token; st.user = L.user; st.lock = L.lock || null; LS.set("ms3.token", L.token); LS.set("ms3.lastUser", r.username);
+          closeSheet(true); toast("Password baru tersimpan."); enterApp();
+        } catch (er) { fail(er.message); b.disabled = false; b.textContent = "Simpan & masuk"; }
+      };
+    };
+    step1();
+  }
+  // ---------- email akun (wajib diisi sekali) ----------
+  function showSetEmail(forced) {
+    const cur = (st.user && st.user.email) || "";
+    const html = `<h3>${forced ? "Daftarkan email Anda" : "Ubah email"}</h3>
+      <p class="sub">${forced ? "Mulai versi ini setiap akun wajib punya email. Email dipakai untuk <b>masuk</b> (selain username) dan untuk <b>reset password sendiri</b> bila lupa." : "Email dipakai untuk masuk dan untuk reset password bila lupa."}</p>
+      <form id="ef" novalidate><label class="fld"><span>Email</span><input class="ctl" type="email" id="e1" autocomplete="email" autocapitalize="none" inputmode="email" placeholder="nama@gmail.com" value="${esc(cur)}"></label>
+      <label class="fld"><span>Ulangi email</span><input class="ctl" type="email" id="e2" autocomplete="off" autocapitalize="none" inputmode="email"></label>
+      <p class="hint" style="text-align:left">Pastikan email aktif dan benar — kode reset password akan dikirim ke sini.</p>
+      <p class="err hide" id="ee" role="alert"></p>
+      <div class="sheet-acts">${forced ? `<button type="button" class="btn ghost" id="ecx">Keluar</button>` : `<button type="button" class="btn ghost" data-close>Batal</button>`}<button class="btn pri" id="es">Simpan email</button></div></form>`;
+    if (forced) root().innerHTML = `<section class="login"><div class="bgimg" style="background-image:url('${IMG.building}')"></div><div class="top"><span class="logo-plate"><img src="${IMG.logo}" alt="PT. Indospring Tbk"></span><h1>Halo, ${esc(st.user.surname)}</h1></div><div class="sheet-card">${html}</div></section>`;
+    else sheet(html);
+    if ($("#ecx")) $("#ecx").onclick = () => logout();
+    $("#ef").onsubmit = async e => {
+      e.preventDefault(); const a = $("#e1").value.trim().toLowerCase(), b = $("#e2").value.trim().toLowerCase(), ee = $("#ee");
+      const fail = m => { ee.textContent = m; ee.classList.remove("hide"); };
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(a)) return fail("Format email tidak valid. Contoh: nama@gmail.com"); if (a !== b) return fail("Ulangi email tidak sama.");
+      $("#es").disabled = true;
+      try { const r = await api("setEmail", { email: a }); st.user = Object.assign(st.user, r.user); toast("Email tersimpan."); if (forced) enterApp(); else { closeSheet(); render(); } }
+      catch (er) { fail(er.message); $("#es").disabled = false; }
+    };
+  }
   function showChangePw(forced) {
     const html = `<h3>${forced ? "Buat password baru" : "Ganti password"}</h3>
       <p class="sub">${forced ? "Ini login pertama Anda (atau password baru di-reset). Ganti password awal sebelum melanjutkan." : "Minimal 6 karakter."}</p>
@@ -1335,6 +1402,7 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
   // APP SHELL
   // =====================================================================
   async function enterApp() {
+    if (!st.guest && st.user && !isGod() && !st.user.email) return showSetEmail(true);   // wajib daftar email dulu
     root().innerHTML = `<div class="loading"><div><div class="spinner"></div>Memuat jadwal…</div></div>`;
     if (!st.guest) obLoad(); else OB.q = [];
     try { const [f, t] = defaultRange(); await Promise.all([loadRange(f, t), loadReqs(), loadNotifs()]); if (OB.q.length) obKick(800); }
@@ -2736,6 +2804,7 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
     const s = sheet(`${m ? `<div class="ph-top">${avaZoom(m)}${photoBlock(m)}</div>` : ""}<h3>${m ? "Ubah member" : "Tambah member"}</h3><p class="sub">${m ? `Username: <b>${esc(m.username)}</b>${m.wajibGanti ? " · belum ganti password awal" : ""}` : "Username = nama panggilan (Surname). Password awal = Surname123."}</p>
       <form id="mf">${fld("fs", "Surname / nama panggilan (username)", x.surname)}${fld("fn", "Nama lengkap", x.nama)}${fld("fr", "No. Reg (KODE di payroll)", x.noReg)}${fld("fj", "Jabatan", x.jabatan)}
       ${sel("fo", "Otoritas", x.otoritas, ["Super Admin", "Admin", "Member"])}${fld("fb", "Bagian", x.bagian)}${fld("fa", "Area", x.area)}<label class="fld"><span>Departemen</span><input class="ctl" id="fdp" type="text" value="${esc(x.departemen || "")}" placeholder="kosong = Maintenance" list="depL"></label><datalist id="depL"><option>Maintenance</option><option>Tooling</option><option>Produksi</option><option>Manufakturing</option><option>Operation</option><option>PPIC</option><option>QA / QC</option><option>Engineering</option></datalist>
+      <label class="fld"><span>Email</span><input class="ctl" id="fem" type="email" autocapitalize="none" value="${esc(x.email || "")}" placeholder="nama@gmail.com"></label>
       <label class="fld"><span>Akhir kontrak (opsional)</span><input class="ctl" id="fak" type="date" value="${esc(x.akhirKontrak || "")}"></label><p class="hint" style="text-align:left;margin:-4px 0 8px">Setelah tanggal ini akun otomatis nonaktif: tidak bisa masuk, tidak tampil di jadwal, dan tidak masuk rekap payroll. Kosongkan bila kontrak diperpanjang.</p>
       <p class="lbl-s">Akses aplikasi</p>
       <label class="chk"><input type="checkbox" id="fas" ${/shift/i.test(x.akses || "Shift") ? "checked" : ""}> Aplikasi Shift Maintenance (masuk jadwal shift)</label>
@@ -2754,7 +2823,7 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
       e.preventDefault();
       const member = { surname: $("#fs", s).value.trim(), nama: $("#fn", s).value.trim(), noReg: $("#fr", s).value.trim(), jabatan: $("#fj", s).value.trim(), otoritas: $("#fo", s).value, bagian: $("#fb", s).value.trim(), area: $("#fa", s).value.trim(), tim: $("#ft", s).value === "LAIN" ? "" : $("#ft", s).value, kode: $("#fk", s).value,
         payroll: $("#fp", s).value, urutPayroll: $("#fpu", s).value, namaPayroll: $("#fpn", s).value.trim(), aktif: $("#fx", s).checked,
-        akhirKontrak: $("#fak", s).value, departemen: $("#fdp", s).value.trim(), akses: [$("#fas", s).checked ? "Shift" : "", $("#fad", s).checked ? "Dashboard" : ""].filter(Boolean).join(",") };
+        akhirKontrak: $("#fak", s).value, email: $("#fem", s).value.trim().toLowerCase(), departemen: $("#fdp", s).value.trim(), akses: [$("#fas", s).checked ? "Shift" : "", $("#fad", s).checked ? "Dashboard" : ""].filter(Boolean).join(",") };
       if (!member.akses) return fail("Pilih minimal satu akses aplikasi.");
       if (!/shift/i.test(member.akses) && /^(maintenance)?$/i.test(member.departemen) && !(await confirmBox("Departemen masih Maintenance?", member.surname + " hanya akses Dashboard tetapi departemennya " + (member.departemen || "kosong (= Maintenance)") + ", jadi di Dashboard bisa mengubah data. Jika bukan orang Maintenance, isi departemen aslinya dulu.", "Tetap simpan"))) return;
       if (m && /shift/i.test(m.akses || "Shift") && !/shift/i.test(member.akses) && !(await confirmBox("Keluarkan dari aplikasi Shift?", member.surname + " tidak lagi tampil di jadwal shift dan tidak bisa masuk aplikasi Shift. Akun tetap bisa dipakai di Maintenance Dashboard.", "Ya, keluarkan"))) return;
@@ -2833,8 +2902,9 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
   function guideSheet() {
     const sec = (t, body, open) => `<details class="gd" ${open ? "open" : ""}><summary>${t}</summary><div>${body}</div></details>`;
     sheet(`<h3>Panduan aplikasi Shift P3</h3><p class="sub">Versi ${APP_VERSION}. Panduan lengkap (PDF) bisa diminta ke Super Admin.</p>
-      ${sec("1. Masuk & ganti password", `<ol class="steps"><li>Username = nama panggilan (contoh <b>katoni</b>).</li><li>Password awal diberikan Super Admin. Saat login pertama wajib membuat password baru (min. 6 karakter).</li><li>Lupa password: minta Super Admin menekan <b>Reset password</b>.</li><li>Belum punya akun: <b>Masuk sebagai tamu</b> › <b>Minta akun</b>.</li></ol>`, true)}
+      ${sec("1. Masuk & ganti password", `<ol class="steps"><li>Username = nama panggilan (contoh <b>katoni</b>).</li><li>Password awal diberikan Super Admin. Saat login pertama wajib membuat password baru (min. 6 karakter).</li><li>Masuk bisa dengan <b>username atau email</b>. Setiap akun wajib mendaftarkan email sekali (muncul otomatis setelah masuk).</li><li>Lupa password: ketuk <b>Lupa password?</b> di halaman masuk → kode 6 angka dikirim ke email → buat password baru. Bisa juga minta Super Admin menekan <b>Reset password</b>.</li><li>Belum punya akun: <b>Masuk sebagai tamu</b> › <b>Minta akun</b>.</li></ol>`, true)}
       ${sec("Dashboard (v0.4)", `<ol class="steps"><li>Kartu biru: ketuk <b>Shift 1/2/3</b> untuk melihat semua orang di shift itu, lengkap dengan jabatan, tim, dan jam. Ketuk <b>Off · Cuti</b> untuk daftar yang libur.</li><li><b>Geser kartu ke kiri/kanan</b> (atau tombol ‹ ›, atau ketuk tanggal di "7 hari ke depan") untuk melihat siapa yang masuk besok sampai 6 hari ke depan.</li><li>Tombol <b>Semua / P3A / P3B</b> memisahkan area. Titik kuning = P3A, oranye = P3B, biru = leader.</li><li>Kotak ringkasan periode (hari kerja, lembur hari biasa, overtime Sabtu, lembur Minggu, shift malam, off, cuti) bisa diketuk untuk melihat tanggal-tanggalnya; ketuk tanggal untuk membuka jadwal hari itu.</li></ol>`)}
+      ${sec("Baru di v2.2", `<ol class="steps"><li><b>Masuk dengan email</b>: selain username, sekarang bisa masuk memakai email terdaftar.</li><li><b>Wajib email</b>: setiap akun diminta mendaftarkan email sekali setelah masuk. Bisa diubah di Akun › Email akun. Super Admin juga bisa mengisi/mengubah email di form member.</li><li><b>Lupa password sendiri</b>: di halaman masuk ketuk <b>Lupa password?</b>, masukkan username/email, kode 6 angka dikirim ke email (berlaku 15 menit), lalu buat password baru. Reset oleh Super Admin tetap bisa.</li></ol>`)}
       ${sec("Baru di v2.1", `<ol class="steps"><li>Perbaikan keamanan & stabilitas login.</li></ol>`)}
       ${sec("Baru di v2.0", `<ol class="steps"><li><b>Simpan jadwal instan</b>: perubahan jadwal langsung tampil tanpa menunggu server. Pengiriman ke Google Sheets berjalan di latar; label di kanan atas menunjukkan "Menyimpan… (jumlah)".</li><li><b>Tahan internet putus</b>: bila sinyal hilang, perubahan disimpan di HP ("Offline · n antre") dan dikirim otomatis saat internet kembali — juga setelah aplikasi ditutup lalu dibuka lagi. Ketuk label tersebut untuk mengirim ulang sekarang.</li><li><b>Upload foto lebih andal</b>: foto kamera resolusi sangat tinggi (mis. 44/64 MP) dibuka dalam ukuran kecil dulu; bila tetap gagal muncul pesan dengan detail untuk dikirim ke admin.</li></ol>`)}
       ${sec("Baru di v1.9", `<ol class="steps"><li><b>Upload foto untuk member</b>: setiap member bisa mengganti foto sendiri dari menu Akun (ketuk foto) atau dari menu Member › ketuk nama sendiri › Tambah/Ganti foto. Foto dari kamera HP berukuran besar sekarang dibuka dengan aman.</li><li><b>Atur foto sebelum diunggah</b>: setelah memilih foto muncul halaman "Atur foto" — geser untuk memposisikan, cubit/scroll/slider untuk zoom, tombol Putar, lalu Simpan foto.</li><li><b>Pratinjau foto</b>: di menu Member, ketuk nama lalu ketuk fotonya untuk melihat versi besar. Bisa diperbesar dengan cubit, scroll, ketuk 2x, atau tombol +/−.</li></ol>`)}
@@ -2889,11 +2959,11 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
     const m = st.user, adm = lvl() >= 2;
     $("#pg").innerHTML = head("Akun") + `
       ${isGod() ? `<div class="card prof"><div class="ava god-ava">🛡️</div>` : `<div class="card prof"><label class="ava ava-up ${(st.byU[m.username] || m).foto ? "ph" : ""}" title="Ketuk untuk mengganti foto">${avaIn(st.byU[m.username] || m)}<span class="ava-cam">${ic("upload", 14)}</span><input type="file" accept="image/*" data-phu="${esc(m.username)}" hidden></label><p class="hint" style="margin:-4px 0 8px">Ketuk foto untuk ${(st.byU[m.username] || m).foto ? "mengganti" : "menambah"} foto${(st.byU[m.username] || m).foto ? ` · <button class="lnk" data-pvu="${esc(m.username)}">Lihat</button> · <button class="lnk" data-phd="${esc(m.username)}">Hapus</button>` : ""}</p>`}<h2>${esc(m.surname)}</h2><p>${esc(m.nama)}</p>
-        <dl class="kv"><dt>Username</dt><dd>${esc(m.username)}</dd><dt>No. Reg</dt><dd>${esc(m.noReg)}</dd><dt>Jabatan</dt><dd>${esc(m.jabatan)}</dd><dt>Bagian</dt><dd>${esc(m.bagian)}</dd><dt>Area</dt><dd>${esc(m.area)}</dd><dt>Otoritas</dt><dd><span class="pill ${ROLE_CLS[m.otoritas]}">${esc(m.otoritas)}</span></dd></dl></div>
+        <dl class="kv"><dt>Username</dt><dd>${esc(m.username)}</dd>${isGod() ? "" : `<dt>Email</dt><dd>${esc(m.email || "-")}</dd>`}<dt>No. Reg</dt><dd>${esc(m.noReg)}</dd><dt>Jabatan</dt><dd>${esc(m.jabatan)}</dd><dt>Bagian</dt><dd>${esc(m.bagian)}</dd><dt>Area</dt><dd>${esc(m.area)}</dd><dt>Otoritas</dt><dd><span class="pill ${ROLE_CLS[m.otoritas]}">${esc(m.otoritas)}</span></dd></dl></div>
       <div class="sec-h"><h2>Pengaturan</h2></div>
       <div class="menu-l">
         <button id="aLg"><span class="ic teal">${ic("file", 20)}</span><span>Log perubahan jadwal<small>${lvl() >= 2 ? "Pantau siapa mengubah jadwal, kapan, dan alasannya" : "Perubahan pada jadwal Anda"}</small></span></button>
-        ${isGod() ? `<button id="aGod"><span class="ic red">${ic("key", 20)}</span><span>🛡️ Kunci sistem (God Admin)<small>${st.lock && st.lock.on ? "DIKUNCI — hanya God Admin yang bisa masuk" : "Normal — ketuk untuk mengunci aplikasi"}</small></span></button>` : `<button id="aPw"><span class="ic blue">${ic("key", 20)}</span><span>Ganti password<small>Minimal 6 karakter</small></span></button>`}
+        ${isGod() ? `<button id="aGod"><span class="ic red">${ic("key", 20)}</span><span>🛡️ Kunci sistem (God Admin)<small>${st.lock && st.lock.on ? "DIKUNCI — hanya God Admin yang bisa masuk" : "Normal — ketuk untuk mengunci aplikasi"}</small></span></button>` : `<button id="aPw"><span class="ic blue">${ic("key", 20)}</span><span>Ganti password<small>Minimal 6 karakter</small></span></button><button id="aEm"><span class="ic teal">${ic("msg", 20)}</span><span>Email akun<small>${esc(m.email || "Belum diisi")} · untuk masuk & lupa password</small></span></button>`}
         <button id="aNt"><span class="ic orange">${ic("bell", 20)}</span><span>Notifikasi<small>${st.unread ? st.unread + " belum dibaca" : "Tidak ada yang baru"}</small></span></button>
         <button id="aRem"><span class="ic navy">${ic("clock", 20)}</span><span>Pengingat shift &amp; notifikasi HP<small>${remCfg().on ? "Aktif · " + minLabel(remCfg().min) + " sebelum masuk" + (remCfg().fixOn ? " + pukul " + remCfg().fixTime : "") : "Mati — ketuk untuk menyalakan"}</small></span></button>
         ${adm ? `<button id="aCB"><span class="ic red">${ic("cal", 20)}</span><span>Cuti bersama — libur / masuk<small>${CB_MASUK.length ? CB_MASUK.length + " tanggal cuti bersama tetap masuk kerja" : "Semua cuti bersama = libur (tanggal merah)"}</small></span></button>
@@ -2909,6 +2979,7 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
     bindHead();
     bindPhoto($("#pg .prof"), () => { if (st.tab === "akun") renderAkun(); });
     if ($("#aPw")) $("#aPw").onclick = () => showChangePw(false);
+    if ($("#aEm")) $("#aEm").onclick = () => showSetEmail(false);
     if ($("#aGod")) $("#aGod").onclick = () => godSheet();
     if ($("#aLg")) $("#aLg").onclick = () => logSheet();
     if ($("#aCB")) $("#aCB").onclick = cutiBersamaSheet;
