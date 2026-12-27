@@ -639,6 +639,15 @@ th.mw.hsh{box-shadow:inset 0 -3px 0 var(--hc)} th.mw .hs-hb{display:block;font-s
 .lock-card h2{margin:10px 0 6px} .lock-ic{width:64px;height:64px;border-radius:50%;margin:0 auto;display:grid;place-items:center;background:#fde8e6;color:#b3261e}
 .fp-l{display:block;margin:10px auto 2px;font-size:14px}
 .login .sheet-card .sub{color:#5b6478;opacity:1;text-shadow:none}
+/* Request › Beli part */
+.rsec{display:flex;gap:8px} .rsec .chip-f{flex:1;text-align:center}
+.pt-foto{display:flex;align-items:center;gap:12px} .pt-foto .pv{width:84px;height:84px;flex:none;border-radius:16px;background:var(--field);color:var(--ink-3);display:grid;place-items:center;overflow:hidden}
+.pt-foto .pv img{width:100%;height:100%;object-fit:cover} .pt-foto label.btn{cursor:pointer;background:var(--blue-soft);color:var(--blue)} .pt-foto label.btn:focus-within{outline:3px solid #8fb0ff;outline-offset:2px}
+.pt-qty{display:grid;grid-template-columns:50px minmax(0,1fr) 50px minmax(0,1.4fr);gap:8px} .pt-qty .btn{padding:0;justify-content:center} .pt-qty input{text-align:center;font-weight:700;padding-left:4px;padding-right:4px}
+.pt-cepat{display:flex;gap:6px;margin-top:8px} .pt-cepat .chip-f{flex:1 1 auto;padding:10px 8px;font-size:13px}
+.pt-card{display:flex;gap:13px;width:100%;border:0;text-align:left;align-items:flex-start} .pt-card>img{width:72px;height:72px;flex:none;border-radius:14px;object-fit:cover;background:var(--field)}
+.pt-card .tx{flex:1;min-width:0;color:var(--ink-2);font-size:13.5px;line-height:1.45} .pt-card .tx b{display:block;color:var(--ink);font-size:15px;overflow-wrap:anywhere} .pt-card .pill{background:var(--ok-bg);color:#0f6b40}
+.pt-big{display:block;width:100%;max-height:52dvh;object-fit:contain;border-radius:16px;background:var(--field);margin:10px 0 4px}
 
 </style>
 </head>
@@ -688,7 +697,7 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
     eyeoff: '<path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6C3.8 8.3 2 12 2 12s3.6 7 10 7c1.6 0 3-.4 4.3-1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
     lock: '<rect x="4.5" y="10.5" width="15" height="10.5" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/>',
     arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>', left: '<path d="M15 5l-7 7 7 7"/>', right: '<path d="M9 5l7 7-7 7"/>',
-    plus: '<path d="M12 5v14M5 12h14"/>', upload: '<path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>', minus: '<path d="M5 12h14"/>', upload: '<path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>',
     download: '<path d="M12 4v12M7 11l5 5 5-5"/><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>',
     check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>', out: '<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5M5 12h11"/>',
     key: '<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3"/>', server: '<rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/>',
@@ -1003,9 +1012,9 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
   window.addEventListener("appinstalled", () => { installEvt = null; toast("Aplikasi Shift P3 terpasang di HP."); });
   const isStandalone = () => window.matchMedia && window.matchMedia("(display-mode: standalone)").matches || navigator.standalone;
   async function doInstall() { if (!installEvt) return installHelp(); installEvt.prompt(); try { await installEvt.userChoice; } catch (e) { } installEvt = null; }
-  const APP_VERSION = "2.2";
+  const APP_VERSION = "2.3";
   // versi baru (aplikasi terinstal): diperbarui otomatis tanpa tombol — menunggu sampai tidak ada formulir / jendela yang terbuka
-  function appBusy() { const a = document.activeElement; return (OB.busy) || !!document.querySelector(".sheet, .dnd-ghost") || !!(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && !a.closest(".login")); }
+  function appBusy() { const a = document.activeElement; return (OB.busy) || !!document.querySelector(".sheet, .dnd-ghost") || (st.tab === "req" && !!st.pf && !!(st.pf.foto || st.pf.barang)) || !!(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && !a.closest(".login")); }
   function autoUpdate(apply) {
     if (autoUpdate.on) return; autoUpdate.on = 1;
     const go = () => { if (appBusy()) return setTimeout(go, 2000); try { sessionStorage.setItem("ms3.updated", "1"); } catch (e) { } apply(); setTimeout(() => location.reload(), 2500); };
@@ -1394,7 +1403,7 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
   function logout(expired) {
     clearTimeout(OB.t); OB.q = []; OB.user = ""; OB.busy = false;
     st.lock = null; const gb = document.getElementById("godBan"); if (gb) gb.remove();
-    st.token = null; st.user = null; st.range = null; st.sched = {}; st.schedVer = (st.schedVer || 0) + 1; st.notifs = []; st.unread = 0; st._notifInit = false; st.tab = "dash"; st.rtab = "new"; st.period = null; st.dashDay = 0; st.dashScope = null; st.guest = false; LS.set("ms3.token", null); closeSheet();
+    st.token = null; st.user = null; st.range = null; st.sched = {}; st.schedVer = (st.schedVer || 0) + 1; st.notifs = []; st.unread = 0; st._notifInit = false; st.tab = "dash"; st.rtab = "new"; st.rsec = "shift"; st.ptab = "new"; st.pf = null; st.part = null; st.partOff = false; st.period = null; st.dashDay = 0; st.dashScope = null; st.guest = false; LS.set("ms3.token", null); closeSheet();
     showLogin(expired ? "Sesi berakhir, silakan masuk lagi." : ""); syncDevice();
   }
 
@@ -1438,10 +1447,10 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
   }
   function notifSheet() {
     const seen = st.notifs.length ? null : null;
-    const s = sheet(`<h3>Notifikasi</h3><p class="sub">Jadwal final, perubahan jadwal Anda, dan keputusan pengajuan.</p>
+    const s = sheet(`<h3>Notifikasi</h3><p class="sub">Jadwal final, perubahan jadwal Anda, keputusan pengajuan, dan request part.</p>
       <div class="list">${st.notifs.map((n, i) => `<button class="notif ${i < st.unread ? "new" : ""}" data-nd="${esc(n.Tanggal)}"><b>${esc(n.Judul)}</b><span>${esc(n.Isi)}</span><small>${esc(n.Waktu)}${n.Dari ? " · " + esc(n.Dari) : ""}</small></button>`).join("") || `<div class="empty">Belum ada notifikasi.</div>`}</div>
       <div class="sheet-acts"><button class="btn pri" data-close>Tutup</button></div>`);
-    s.querySelectorAll("[data-nd]").forEach(b => b.onclick = () => { const d = b.dataset.nd; if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return; closeSheet(); gotoDate(d, st.guest ? "" : meU()); });
+    s.querySelectorAll("[data-nd]").forEach(b => b.onclick = () => { const d = b.dataset.nd; if (d.startsWith("part:")) return partSheet(d.slice(5)); if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return; closeSheet(); gotoDate(d, st.guest ? "" : meU()); });
     if (st.unread) { api("readNotifs").then(() => { st.unread = 0; paintBell(); }).catch(() => { }); }
   }
 
@@ -1844,8 +1853,8 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
     $("#pg").querySelectorAll("[data-st]").forEach(b => b.onclick = () => statSheet(b.dataset.st, agg, scopeTeam, pk));
     $("#pg").querySelectorAll("[data-p]").forEach(b => b.onclick = async () => { st.period = b.dataset.p; try { await loadRange(b.dataset.p, iso(addDays(parse(periodEnd(b.dataset.p)), 7))); } catch (e) { toast(e.message); } renderDash(); });
     $("#pg").querySelectorAll("[data-sc]").forEach(b => b.onclick = () => { st.dashScope = b.dataset.sc; renderDash(); });
-    if ($("#goPend")) $("#goPend").onclick = () => { st.rtab = "appr"; go("req"); };
-    if ($("#goMine")) $("#goMine").onclick = () => { st.rtab = "hist"; go("req"); };
+    if ($("#goPend")) $("#goPend").onclick = () => { st.rsec = "shift"; st.rtab = "appr"; go("req"); };
+    if ($("#goMine")) $("#goMine").onclick = () => { st.rsec = "shift"; st.rtab = "hist"; go("req"); };
     if ($("#goFinal")) $("#goFinal").onclick = notifSheet;
   }
 
@@ -2430,9 +2439,9 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
         const cell = { d: ds, u, s: cur.s, st: cur.st, rq, o: cur.st === "L" && cur.s === 1 && !satDay ? cur.o : "" }; if (pg != null) cell.pg = pg;
         closeSheet(); await saveCells([cell].concat(extra), null, why);
       };
-      if ($("#creq", s)) $("#creq", s).onclick = () => { closeSheet(); st.rtab = "new"; st.rdate = ds; go("req"); };
+      if ($("#creq", s)) $("#creq", s).onclick = () => { closeSheet(); st.rsec = "shift"; st.rtab = "new"; st.rdate = ds; go("req"); };
       s.querySelectorAll("[data-clog]").forEach(b => b.onclick = () => { closeSheet(); logSheet({ u: lvl() >= 2 ? u : "", by: "", per: "all", q: "", dFrom: ds, dTo: ds }); });
-      s.querySelectorAll("[data-qr]").forEach(b => b.onclick = () => { closeSheet(); st.rtab = "new"; st.rdate = ds; st.rdate2 = null; st.rkind = b.dataset.qr; go("req"); });
+      s.querySelectorAll("[data-qr]").forEach(b => b.onclick = () => { closeSheet(); st.rsec = "shift"; st.rtab = "new"; st.rdate = ds; st.rdate2 = null; st.rkind = b.dataset.qr; go("req"); });
     };
     bind();
   }
@@ -2629,7 +2638,100 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
     if (v == null || v === false) return;
     try { st.settings = (await api("saveSettings", { values: { MaksTukarOff: v } })).settings; toast("Maksimal tukar off: " + v + "x per periode."); renderReq(); } catch (e) { toast(e.message); }
   }
+  // ---------- request part (beli barang kebutuhan operasional) ----------
+  const PART_UNIT = ["pcs", "set", "box", "pack", "meter", "roll", "liter", "kg"];
+  const partNew = () => ({ barang: "", jumlah: "1", satuan: "pcs", dibutuhkan: "", link: "", foto: "", thumb: "" });
+  const partUrl = s => { s = String(s || "").trim(); return !s ? "" : /^https?:\/\//i.test(s) ? s : "https://" + s; };
+  const partHost = s => { try { const u = new URL(partUrl(s)); return /^https?:$/.test(u.protocol) && /\.[a-z]{2,}$/i.test(u.hostname) ? u.hostname.replace(/^www\./, "") : ""; } catch (e) { return ""; } };
+  const partSisa = d => { const n = Math.round((parse(d) - parse(TODAY())) / 864e5); return n < 0 ? `lewat ${-n} hari` : n === 0 ? "hari ini" : n === 1 ? "besok" : `${n} hari lagi`; };
+  const partOk = () => !st.partOff && (!!st.part || LS.get("ms3.part") === "1");
+  // server lama belum mengenal "partList" → pilihan Beli part disembunyikan
+  async function loadPart() {
+    try { const r = await api("partList"); st.part = { rows: r.rows, terima: r.terima, penerima: r.penerima }; LS.set("ms3.part", "1"); }
+    catch (e) { if (/Aksi tidak dikenal/.test(e.message)) { st.partOff = true; st.rsec = "shift"; LS.set("ms3.part", null); } throw e; }
+  }
+  function mountRsec() {
+    const seg = $("#pg .seg"); if (!partOk() || !seg || $("#rsec")) return;
+    const el = document.createElement("div"); el.className = "rsec"; el.id = "rsec";
+    el.innerHTML = [["shift", "Jadwal shift"], ["part", "Beli part"]].map(([k, l]) => `<button type="button" class="chip-f ${(st.rsec || "shift") === k ? "on" : ""}" aria-pressed="${(st.rsec || "shift") === k}" data-rsec="${k}">${l}</button>`).join("");
+    seg.before(el);
+    el.querySelectorAll("[data-rsec]").forEach(b => b.onclick = () => { if ((st.rsec || "shift") === b.dataset.rsec) return; st.rsec = b.dataset.rsec; renderReq(); });
+  }
+  async function partFoto(file) {
+    const src = await loadImg(file);
+    const fit = (side, max) => { const k = Math.min(1, side / Math.max(src.width, src.height)), c = document.createElement("canvas"); c.width = Math.max(1, Math.round(src.width * k)); c.height = Math.max(1, Math.round(src.height * k)); const g = c.getContext("2d"); g.imageSmoothingQuality = "high"; g.drawImage(src, 0, 0, c.width, c.height); return jpegUnder(c, max); };
+    const first = (sides, max) => { for (const s of sides) { const o = fit(s, max); if (o) return o; } throw new Error("Foto terlalu besar walau sudah dikompres. Coba foto lain."); };
+    return { foto: first([1280, 1000, 800, 600, 400], 130000), thumb: first([200, 160, 120, 80], 9000) };
+  }
+  async function partSheet(id) {
+    const find = () => st.part && st.part.rows.find(x => x.id === id);
+    if (!find()) { try { await loadPart(); } catch (e) { return toast(e.message); } }
+    const r = find(); if (!r) return toast("Request part ini sudah tidak ada di daftar.");
+    const host = partHost(r.link);
+    const s = sheet(`<h3>${esc(r.barang)}</h3><p class="sub">Diminta ${esc(r.pemohon)} · ${esc(String(r.dibuat).slice(0, 16))}</p><img class="pt-big" src="${esc(r.thumb)}" alt="Foto ${esc(r.barang)}">
+      <dl class="kv"><dt>Jumlah</dt><dd>${esc(r.jumlah)} ${esc(r.satuan)}</dd><dt>Dibutuhkan</dt><dd>${fmtShort(r.dibutuhkan)}, ${partSisa(r.dibutuhkan)}</dd><dt>Notifikasi ke</dt><dd>${esc(st.part.penerima.join(", "))}</dd></dl>
+      <div class="sheet-acts"><button class="btn ghost" data-close>Tutup</button>${host ? `<a class="btn pri" style="text-decoration:none;flex:2;text-align:center" href="${esc(partUrl(r.link))}" target="_blank" rel="noopener noreferrer">Buka ${esc(host)}</a>` : ""}</div>`);
+    api("partPhoto", { id }).then(x => { if (x.data && s.isConnected) $(".pt-big", s).src = x.data; }).catch(() => { });   // gagal → tetap memakai pratinjau kecil
+  }
+  function renderPart() {
+    const f = st.pf || (st.pf = partNew()), P = st.part, hist = st.ptab === "hist";
+    const cepat = [["Besok", 1], ["3 hari lagi", 3], ["1 minggu lagi", 7]].map(([l, n]) => [l, iso(addDays(new Date(), n))]);
+    const card = r => `<button type="button" class="req pt-card" data-pid="${esc(r.id)}"><img src="${esc(r.thumb)}" alt=""><span class="tx"><b>${esc(r.barang)}</b>${esc(r.jumlah)} ${esc(r.satuan)}${P.terima ? ` · ${esc(r.pemohon)}` : ""}<br>Dibutuhkan ${fmtShort(r.dibutuhkan)}, ${partSisa(r.dibutuhkan)}</span><span class="pill">Terkirim</span></button>`;
+    $("#pg").innerHTML = head("Request") + `<div class="seg"><button data-pt="new" class="${hist ? "" : "on"}">Ajukan</button><button data-pt="hist" class="${hist ? "on" : ""}">${P && P.terima ? "Semua request" : "Riwayat saya"}</button></div>`
+      + (hist ? !P ? `<div class="empty">Memuat…</div>` : P.rows.length ? `<div class="list">${P.rows.map(card).join("")}</div>` : `<div class="empty">Belum ada request part.</div>`
+        : `<form class="form" id="ptF" novalidate>
+        <label class="fld"><span>Nama barang</span><input class="ctl" id="ptB" maxlength="80" placeholder="Contoh: Bearing 6205-2RS" value="${esc(f.barang)}"></label>
+        <div class="fld"><span>Foto barang</span><div class="pt-foto"><div class="pv" id="ptV"></div><label class="btn">${ic("upload", 18)}<span id="ptL"></span><input type="file" accept="image/*" id="ptI" class="sr"></label></div></div>
+        <div class="fld"><span>Jumlah</span><div class="pt-qty"><button type="button" class="btn ghost" data-pq="-1" aria-label="Kurangi">${ic("minus", 20)}</button><input class="ctl" id="ptQ" type="number" min="0" step="any" inputmode="decimal" aria-label="Jumlah" value="${esc(f.jumlah)}"><button type="button" class="btn ghost" data-pq="1" aria-label="Tambah">${ic("plus", 20)}</button><select class="ctl" id="ptU" aria-label="Satuan">${PART_UNIT.map(u => `<option ${u === f.satuan ? "selected" : ""}>${u}</option>`).join("")}</select></div></div>
+        <div class="fld"><span id="ptDl">Dibutuhkan datang tanggal</span><input class="ctl" id="ptD" type="date" aria-labelledby="ptDl" min="${TODAY()}" value="${esc(f.dibutuhkan)}"><div class="pt-cepat">${cepat.map(([l, d]) => `<button type="button" class="chip-f" data-pd="${d}">${l}</button>`).join("")}</div></div>
+        <label class="fld"><span>Link e-commerce (jika ada)</span><input class="ctl" id="ptK" type="url" inputmode="url" maxlength="1000" placeholder="Tempel link Tokopedia, Shopee, dll." value="${esc(f.link)}"></label>
+        <div class="warn-box info">${ic("bell", 18)}<span>Notifikasi dikirim ke <b id="ptP">${P ? esc(P.penerima.join(", ")) : "…"}</b></span></div>
+        <p class="err hide" id="ptE" role="alert"></p>
+        <button class="btn-main" id="ptS">Kirim request part ${ic("arrow", 20)}</button></form>`);
+    bindHead(); mountRsec();
+    const pg = $("#pg");
+    pg.querySelectorAll("[data-pt]").forEach(b => b.onclick = () => { st.ptab = b.dataset.pt; renderPart(); if (st.ptab === "hist") refreshPart(); });
+    pg.querySelectorAll("[data-pid]").forEach(b => b.onclick = () => partSheet(b.dataset.pid));
+    if (hist) return;
+    const er = $("#ptE"), fail = m => { er.textContent = m; er.classList.remove("hide"); er.scrollIntoView({ block: "center" }); }, ok = () => er.classList.add("hide");
+    const paintFoto = () => { $("#ptV").innerHTML = f.thumb ? `<img src="${f.thumb}" alt="Pratinjau foto barang">` : ic("upload", 26); $("#ptL").textContent = f.foto ? "Ganti foto" : "Ambil / pilih foto"; };
+    const paintTgl = () => pg.querySelectorAll("[data-pd]").forEach(b => { const on = b.dataset.pd === f.dibutuhkan; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
+    paintFoto(); paintTgl();
+    [["#ptB", "barang"], ["#ptQ", "jumlah"], ["#ptU", "satuan"], ["#ptK", "link"], ["#ptD", "dibutuhkan"]].forEach(([q, k]) => $(q).oninput = e => { f[k] = e.target.value; ok(); if (k === "dibutuhkan") paintTgl(); });
+    pg.querySelectorAll("[data-pq]").forEach(b => b.onclick = () => { f.jumlah = String(Math.max(1, (Number(f.jumlah) || 0) + Number(b.dataset.pq))); $("#ptQ").value = f.jumlah; ok(); });
+    pg.querySelectorAll("[data-pd]").forEach(b => b.onclick = () => { f.dibutuhkan = $("#ptD").value = b.dataset.pd; paintTgl(); ok(); });
+    $("#ptI").onchange = async e => {
+      const file = e.target.files[0]; e.target.value = ""; if (!file) return; ok(); $("#ptL").textContent = "Membuka foto…";
+      try { Object.assign(f, await partFoto(file)); } catch (x) { if (!er.isConnected) return toast(x.message); paintFoto(); return fail(x.message); }
+      if (er.isConnected) paintFoto(); else if (st.pf === f && $("#ptF")) renderPart();   // halaman sempat digambar ulang saat foto dibuka
+    };
+    $("#ptF").onsubmit = async e => {
+      e.preventDefault(); ok();
+      if (f.barang.trim().length < 3) return fail("Nama barang wajib diisi.");
+      if (!f.foto) return fail("Tambahkan foto barang.");
+      if (!(Number(f.jumlah) > 0)) return fail("Jumlah harus lebih dari 0.");
+      if (!f.dibutuhkan) return fail("Pilih tanggal barang dibutuhkan."); if (f.dibutuhkan < TODAY()) return fail("Tanggal sudah lewat.");
+      if (f.link.trim() && !partHost(f.link)) return fail("Link e-commerce tidak valid.");
+      const b = $("#ptS"); b.disabled = true; b.textContent = "Mengirim…";
+      try {
+        const r = await api("partCreate", { req: Object.assign({}, f, { link: partUrl(f.link) }) });
+        st.pf = null; if (st.part) st.part.rows.unshift(r.row); st.ptab = "hist"; toast(`Request terkirim ke ${st.part ? st.part.penerima.length + " penerima" : "penerima"}.`);
+        if (st.tab === "req" && st.rsec === "part") renderPart(); refreshPart(); loadNotifs();
+      } catch (x) { if (b.isConnected) { b.disabled = false; b.innerHTML = `Kirim request part ${ic("arrow", 20)}`; fail(x.message); } else toast(x.message); }
+    };
+  }
+  // muat ulang daftar di latar; formulir yang sedang diisi tidak digambar ulang
+  function refreshPart() {
+    return loadPart().then(() => {
+      if (st.tab !== "req") return;
+      if (st.rsec !== "part") return mountRsec();
+      if (st.ptab === "hist") return renderPart();
+      $("#ptP").textContent = st.part.penerima.join(", "); $('[data-pt="hist"]').textContent = st.part.terima ? "Semua request" : "Riwayat saya";
+    }).catch(e => { if (st.tab !== "req") return; if (st.partOff) { if ($("#rsec")) renderReq(); } else if (st.rsec === "part") toast(e.message); });
+  }
   function renderReq() {
+    if (!st.part && !st.partOff && !st._partLoading) { st._partLoading = 1; refreshPart().then(() => { st._partLoading = 0; }); }
+    if (st.rsec === "part" && partOk()) return renderPart();
     if (lvl() >= 2 && !st.settings && !st._setLoading) { st._setLoading = 1; api("settings", {}).then(r => { st.settings = r.settings; st._setLoading = 0; if (st.tab === "req") renderReq(); }).catch(() => { st._setLoading = 0; }); }
     const adm = lvl() >= 2, me = meU(), pend = st.reqs.filter(r => r.Status === "Menunggu");
     if (st.rtab === "appr" && !adm) st.rtab = "new";
@@ -2675,7 +2777,7 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
         + (done.length ? `<div class="sec-h"><h2>Sudah diputuskan</h2><small>${done.length} terakhir</small></div><div class="list">${done.map(r => reqCard(r)).join("")}</div>` : "");
     }
     $("#pg").innerHTML = head("Request") + `<div class="seg"><button data-rt="new" class="${st.rtab === "new" ? "on" : ""}">Ajukan</button><button data-rt="hist" class="${st.rtab === "hist" ? "on" : ""}">Riwayat saya</button>${adm ? `<button data-rt="appr" class="${st.rtab === "appr" ? "on" : ""}">Persetujuan${pend.length ? ` (${pend.length})` : ""}</button>` : ""}</div>${body}`;
-    bindHead();
+    bindHead(); mountRsec();
     const pg = $("#pg");
     pg.querySelectorAll("[data-rt]").forEach(b => b.onclick = () => { st.rtab = b.dataset.rt; renderReq(); });
     pg.querySelectorAll("[data-k]").forEach(b => b.onclick = () => { st.rkind = b.dataset.k; st.rdate = $("#rd").value; renderReq(); });
@@ -2904,6 +3006,7 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
     sheet(`<h3>Panduan aplikasi Shift P3</h3><p class="sub">Versi ${APP_VERSION}. Panduan lengkap (PDF) bisa diminta ke Super Admin.</p>
       ${sec("1. Masuk & ganti password", `<ol class="steps"><li>Username = nama panggilan (contoh <b>katoni</b>).</li><li>Password awal diberikan Super Admin. Saat login pertama wajib membuat password baru (min. 6 karakter).</li><li>Masuk bisa dengan <b>username atau email</b>. Setiap akun wajib mendaftarkan email sekali (muncul otomatis setelah masuk).</li><li>Lupa password: ketuk <b>Lupa password?</b> di halaman masuk → kode 6 angka dikirim ke email → buat password baru. Bisa juga minta Super Admin menekan <b>Reset password</b>.</li><li>Belum punya akun: <b>Masuk sebagai tamu</b> › <b>Minta akun</b>.</li></ol>`, true)}
       ${sec("Dashboard (v0.4)", `<ol class="steps"><li>Kartu biru: ketuk <b>Shift 1/2/3</b> untuk melihat semua orang di shift itu, lengkap dengan jabatan, tim, dan jam. Ketuk <b>Off · Cuti</b> untuk daftar yang libur.</li><li><b>Geser kartu ke kiri/kanan</b> (atau tombol ‹ ›, atau ketuk tanggal di "7 hari ke depan") untuk melihat siapa yang masuk besok sampai 6 hari ke depan.</li><li>Tombol <b>Semua / P3A / P3B</b> memisahkan area. Titik kuning = P3A, oranye = P3B, biru = leader.</li><li>Kotak ringkasan periode (hari kerja, lembur hari biasa, overtime Sabtu, lembur Minggu, shift malam, off, cuti) bisa diketuk untuk melihat tanggal-tanggalnya; ketuk tanggal untuk membuka jadwal hari itu.</li></ol>`)}
+      ${sec("Baru di v2.3", `<ol class="steps"><li><b>Request part</b>: menu Request › <b>Beli part</b> untuk meminta barang kebutuhan operasional. Isi nama barang, foto, jumlah, tanggal dibutuhkan, dan link e-commerce (jika ada), lalu <b>Kirim</b>.</li><li>Penerima langsung mendapat notifikasi. Ketuk notifikasinya untuk melihat foto besar dan membuka link barang.</li></ol>`)}
       ${sec("Baru di v2.2", `<ol class="steps"><li><b>Masuk dengan email</b>: selain username, sekarang bisa masuk memakai email terdaftar.</li><li><b>Wajib email</b>: setiap akun diminta mendaftarkan email sekali setelah masuk. Bisa diubah di Akun › Email akun. Super Admin juga bisa mengisi/mengubah email di form member.</li><li><b>Lupa password sendiri</b>: di halaman masuk ketuk <b>Lupa password?</b>, masukkan username/email, kode 6 angka dikirim ke email (berlaku 15 menit), lalu buat password baru. Reset oleh Super Admin tetap bisa.</li></ol>`)}
       ${sec("Baru di v2.1", `<ol class="steps"><li>Perbaikan keamanan & stabilitas login.</li></ol>`)}
       ${sec("Baru di v2.0", `<ol class="steps"><li><b>Simpan jadwal instan</b>: perubahan jadwal langsung tampil tanpa menunggu server. Pengiriman ke Google Sheets berjalan di latar; label di kanan atas menunjukkan "Menyimpan… (jumlah)".</li><li><b>Tahan internet putus</b>: bila sinyal hilang, perubahan disimpan di HP ("Offline · n antre") dan dikirim otomatis saat internet kembali — juga setelah aplikasi ditutup lalu dibuka lagi. Ketuk label tersebut untuk mengirim ulang sekarang.</li><li><b>Upload foto lebih andal</b>: foto kamera resolusi sangat tinggi (mis. 44/64 MP) dibuka dalam ukuran kecil dulu; bila tetap gagal muncul pesan dengan detail untuk dikirim ke admin.</li></ol>`)}
