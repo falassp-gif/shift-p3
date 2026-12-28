@@ -646,7 +646,8 @@ th.mw.hsh{box-shadow:inset 0 -3px 0 var(--hc)} th.mw .hs-hb{display:block;font-s
 .pt-qty{display:grid;grid-template-columns:50px minmax(0,1fr) 50px minmax(0,1.4fr);gap:8px} .pt-qty .btn{padding:0;justify-content:center} .pt-qty input{text-align:center;font-weight:700;padding-left:4px;padding-right:4px}
 .pt-cepat{display:flex;gap:6px;margin-top:8px} .pt-cepat .chip-f{flex:1 1 auto;padding:10px 8px;font-size:13px}
 .pt-card{display:flex;gap:13px;width:100%;border:0;text-align:left;align-items:flex-start} .pt-card>img{width:72px;height:72px;flex:none;border-radius:14px;object-fit:cover;background:var(--field)}
-.pt-card .tx{flex:1;min-width:0;color:var(--ink-2);font-size:13.5px;line-height:1.45} .pt-card .tx b{display:block;color:var(--ink);font-size:15px;overflow-wrap:anywhere} .pt-card .pill{background:var(--ok-bg);color:#0f6b40}
+.pt-card .tx{flex:1;min-width:0;color:var(--ink-2);font-size:13.5px;line-height:1.45} .pt-card .tx b{display:block;color:var(--ink);font-size:15px;overflow-wrap:anywhere} .pt-card .pill{background:var(--ok-bg);color:#0f6b40} .pt-card .pill.tunggu{background:var(--field);color:var(--ink-2)}
+.pt-item .pt-card{padding:0;background:none;box-shadow:none} .pt-pp{display:flex;gap:8px;margin-top:12px} .pt-pp .ctl{flex:1;min-width:0} .pt-pp .btn{flex:none}
 .pt-big{display:block;width:100%;max-height:52dvh;object-fit:contain;border-radius:16px;background:var(--field);margin:10px 0 4px}
 
 </style>
@@ -1012,7 +1013,7 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
   window.addEventListener("appinstalled", () => { installEvt = null; toast("Aplikasi Shift P3 terpasang di HP."); });
   const isStandalone = () => window.matchMedia && window.matchMedia("(display-mode: standalone)").matches || navigator.standalone;
   async function doInstall() { if (!installEvt) return installHelp(); installEvt.prompt(); try { await installEvt.userChoice; } catch (e) { } installEvt = null; }
-  const APP_VERSION = "2.3";
+  const APP_VERSION = "2.4";
   // versi baru (aplikasi terinstal): diperbarui otomatis tanpa tombol — menunggu sampai tidak ada formulir / jendela yang terbuka
   function appBusy() { const a = document.activeElement; return (OB.busy) || !!document.querySelector(".sheet, .dnd-ghost") || (st.tab === "req" && !!st.pf && !!(st.pf.foto || st.pf.barang)) || !!(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && !a.closest(".login")); }
   function autoUpdate(apply) {
@@ -2647,7 +2648,7 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
   const partOk = () => !st.partOff && (!!st.part || LS.get("ms3.part") === "1");
   // server lama belum mengenal "partList" → pilihan Beli part disembunyikan
   async function loadPart() {
-    try { const r = await api("partList"); st.part = { rows: r.rows, terima: r.terima, penerima: r.penerima }; LS.set("ms3.part", "1"); }
+    try { const r = await api("partList"); st.part = { rows: r.rows, bisaPP: r.bisaPP, penerima: r.penerima }; LS.set("ms3.part", "1"); }
     catch (e) { if (/Aksi tidak dikenal/.test(e.message)) { st.partOff = true; st.rsec = "shift"; LS.set("ms3.part", null); } throw e; }
   }
   function mountRsec() {
@@ -2669,15 +2670,16 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
     const r = find(); if (!r) return toast("Request part ini sudah tidak ada di daftar.");
     const host = partHost(r.link);
     const s = sheet(`<h3>${esc(r.barang)}</h3><p class="sub">Diminta ${esc(r.pemohon)} · ${esc(String(r.dibuat).slice(0, 16))}</p><img class="pt-big" src="${esc(r.thumb)}" alt="Foto ${esc(r.barang)}">
-      <dl class="kv"><dt>Jumlah</dt><dd>${esc(r.jumlah)} ${esc(r.satuan)}</dd><dt>Dibutuhkan</dt><dd>${fmtShort(r.dibutuhkan)}, ${partSisa(r.dibutuhkan)}</dd><dt>Notifikasi ke</dt><dd>${esc(st.part.penerima.join(", "))}</dd></dl>
+      <dl class="kv"><dt>Jumlah</dt><dd>${esc(r.jumlah)} ${esc(r.satuan)}</dd><dt>Dibutuhkan</dt><dd>${fmtShort(r.dibutuhkan)}, ${partSisa(r.dibutuhkan)}</dd><dt>PP</dt><dd>${r.noPP ? `No. ${esc(r.noPP)}, oleh ${esc(r.ppOleh)} · ${esc(String(r.ppWaktu).slice(0, 16))}` : "Belum PP"}</dd></dl>
       <div class="sheet-acts"><button class="btn ghost" data-close>Tutup</button>${host ? `<a class="btn pri" style="text-decoration:none;flex:2;text-align:center" href="${esc(partUrl(r.link))}" target="_blank" rel="noopener noreferrer">Buka ${esc(host)}</a>` : ""}</div>`);
     api("partPhoto", { id }).then(x => { if (x.data && s.isConnected) $(".pt-big", s).src = x.data; }).catch(() => { });   // gagal → tetap memakai pratinjau kecil
   }
   function renderPart() {
     const f = st.pf || (st.pf = partNew()), P = st.part, hist = st.ptab === "hist";
     const cepat = [["Besok", 1], ["3 hari lagi", 3], ["1 minggu lagi", 7]].map(([l, n]) => [l, iso(addDays(new Date(), n))]);
-    const card = r => `<button type="button" class="req pt-card" data-pid="${esc(r.id)}"><img src="${esc(r.thumb)}" alt=""><span class="tx"><b>${esc(r.barang)}</b>${esc(r.jumlah)} ${esc(r.satuan)}${P.terima ? ` · ${esc(r.pemohon)}` : ""}<br>Dibutuhkan ${fmtShort(r.dibutuhkan)}, ${partSisa(r.dibutuhkan)}</span><span class="pill">Terkirim</span></button>`;
-    $("#pg").innerHTML = head("Request") + `<div class="seg"><button data-pt="new" class="${hist ? "" : "on"}">Ajukan</button><button data-pt="hist" class="${hist ? "on" : ""}">${P && P.terima ? "Semua request" : "Riwayat saya"}</button></div>`
+    const card = r => `<div class="req pt-item"><button type="button" class="pt-card" data-pid="${esc(r.id)}"><img src="${esc(r.thumb)}" alt=""><span class="tx"><b>${esc(r.barang)}</b>${esc(r.jumlah)} ${esc(r.satuan)} · ${esc(r.pemohon)}<br>${r.noPP ? `No. PP ${esc(r.noPP)} · ${esc(r.ppOleh)}` : `Dibutuhkan ${fmtShort(r.dibutuhkan)}, ${partSisa(r.dibutuhkan)}`}</span><span class="pill ${r.noPP ? "" : "tunggu"}">${r.noPP ? "Sudah PP" : "Belum PP"}</span></button>${P.bisaPP && !r.noPP ? `<form class="pt-pp" data-pp="${esc(r.id)}"><input class="ctl" maxlength="40" autocomplete="off" placeholder="No. PP" aria-label="No. PP untuk ${esc(r.barang)}"><button class="btn pri">Sudah PP</button></form>` : ""}</div>`;
+    const draf = [...document.querySelectorAll("#pg [data-pp]")].map(x => [x.dataset.pp, x.querySelector("input").value]);
+    $("#pg").innerHTML = head("Request") + `<div class="seg"><button data-pt="new" class="${hist ? "" : "on"}">Ajukan</button><button data-pt="hist" class="${hist ? "on" : ""}">Riwayat</button></div>`
       + (hist ? !P ? `<div class="empty">Memuat…</div>` : P.rows.length ? `<div class="list">${P.rows.map(card).join("")}</div>` : `<div class="empty">Belum ada request part.</div>`
         : `<form class="form" id="ptF" novalidate>
         <label class="fld"><span>Nama barang</span><input class="ctl" id="ptB" maxlength="80" placeholder="Contoh: Bearing 6205-2RS" value="${esc(f.barang)}"></label>
@@ -2692,6 +2694,14 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
     const pg = $("#pg");
     pg.querySelectorAll("[data-pt]").forEach(b => b.onclick = () => { st.ptab = b.dataset.pt; renderPart(); if (st.ptab === "hist") refreshPart(); });
     pg.querySelectorAll("[data-pid]").forEach(b => b.onclick = () => partSheet(b.dataset.pid));
+    draf.forEach(([id, v]) => { const i = pg.querySelector(`[data-pp="${CSS.escape(id)}"] input`); if (i) i.value = v; });
+    pg.querySelectorAll("[data-pp]").forEach(x => x.onsubmit = async e => {
+      e.preventDefault(); const i = x.querySelector("input"), b = x.querySelector("button"), no = i.value.trim();
+      if (!no) { i.focus(); return toast("Isi nomor PP."); }
+      b.disabled = true;
+      try { const row = (await api("partPP", { id: x.dataset.pp, no })).row; st.part.rows = st.part.rows.map(o => o.id === row.id ? row : o); i.value = ""; toast(`${row.barang}: sudah PP, No. ${row.noPP}.`); if (x.isConnected) renderPart(); }
+      catch (z) { b.disabled = false; toast(z.message); if (/^Sudah PP/.test(z.message)) { i.value = ""; refreshPart(); } }
+    });
     if (hist) return;
     const er = $("#ptE"), fail = m => { er.textContent = m; er.classList.remove("hide"); er.scrollIntoView({ block: "center" }); }, ok = () => er.classList.add("hide");
     const paintFoto = () => { $("#ptV").innerHTML = f.thumb ? `<img src="${f.thumb}" alt="Pratinjau foto barang">` : ic("upload", 26); $("#ptL").textContent = f.foto ? "Ganti foto" : "Ambil / pilih foto"; };
@@ -2720,13 +2730,14 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
       } catch (x) { if (b.isConnected) { b.disabled = false; b.innerHTML = `Kirim request part ${ic("arrow", 20)}`; fail(x.message); } else toast(x.message); }
     };
   }
+  const partKetik = () => [...document.querySelectorAll("#pg [data-pp] input")].some(i => i.value.trim());   // nomor PP sedang diketik
   // muat ulang daftar di latar; formulir yang sedang diisi tidak digambar ulang
   function refreshPart() {
     return loadPart().then(() => {
       if (st.tab !== "req") return;
       if (st.rsec !== "part") return mountRsec();
-      if (st.ptab === "hist") return renderPart();
-      $("#ptP").textContent = st.part.penerima.join(", "); $('[data-pt="hist"]').textContent = st.part.terima ? "Semua request" : "Riwayat saya";
+      if (st.ptab === "hist") return partKetik() || renderPart();
+      $("#ptP").textContent = st.part.penerima.join(", ");
     }).catch(e => { if (st.tab !== "req") return; if (st.partOff) { if ($("#rsec")) renderReq(); } else if (st.rsec === "part") toast(e.message); });
   }
   function renderReq() {
@@ -3006,6 +3017,7 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
     sheet(`<h3>Panduan aplikasi Shift P3</h3><p class="sub">Versi ${APP_VERSION}. Panduan lengkap (PDF) bisa diminta ke Super Admin.</p>
       ${sec("1. Masuk & ganti password", `<ol class="steps"><li>Username = nama panggilan (contoh <b>katoni</b>).</li><li>Password awal diberikan Super Admin. Saat login pertama wajib membuat password baru (min. 6 karakter).</li><li>Masuk bisa dengan <b>username atau email</b>. Setiap akun wajib mendaftarkan email sekali (muncul otomatis setelah masuk).</li><li>Lupa password: ketuk <b>Lupa password?</b> di halaman masuk → kode 6 angka dikirim ke email → buat password baru. Bisa juga minta Super Admin menekan <b>Reset password</b>.</li><li>Belum punya akun: <b>Masuk sebagai tamu</b> › <b>Minta akun</b>.</li></ol>`, true)}
       ${sec("Dashboard (v0.4)", `<ol class="steps"><li>Kartu biru: ketuk <b>Shift 1/2/3</b> untuk melihat semua orang di shift itu, lengkap dengan jabatan, tim, dan jam. Ketuk <b>Off · Cuti</b> untuk daftar yang libur.</li><li><b>Geser kartu ke kiri/kanan</b> (atau tombol ‹ ›, atau ketuk tanggal di "7 hari ke depan") untuk melihat siapa yang masuk besok sampai 6 hari ke depan.</li><li>Tombol <b>Semua / P3A / P3B</b> memisahkan area. Titik kuning = P3A, oranye = P3B, biru = leader.</li><li>Kotak ringkasan periode (hari kerja, lembur hari biasa, overtime Sabtu, lembur Minggu, shift malam, off, cuti) bisa diketuk untuk melihat tanggal-tanggalnya; ketuk tanggal untuk membuka jadwal hari itu.</li></ol>`)}
+      ${sec("Baru di v2.4", `<ol class="steps"><li><b>Riwayat Beli part</b> sekarang menampilkan request dari semua orang, dan semua akun boleh mengajukan.</li><li>Petugas yang berhak mengisi <b>No. PP</b> di riwayat, lalu mengetuk <b>Sudah PP</b>. Nomornya terlihat oleh semua orang.</li></ol>`)}
       ${sec("Baru di v2.3", `<ol class="steps"><li><b>Request part</b>: menu Request › <b>Beli part</b> untuk meminta barang kebutuhan operasional. Isi nama barang, foto, jumlah, tanggal dibutuhkan, dan link e-commerce (jika ada), lalu <b>Kirim</b>.</li><li>Penerima langsung mendapat notifikasi. Ketuk notifikasinya untuk melihat foto besar dan membuka link barang.</li></ol>`)}
       ${sec("Baru di v2.2", `<ol class="steps"><li><b>Masuk dengan email</b>: selain username, sekarang bisa masuk memakai email terdaftar.</li><li><b>Wajib email</b>: setiap akun diminta mendaftarkan email sekali setelah masuk. Bisa diubah di Akun › Email akun. Super Admin juga bisa mengisi/mengubah email di form member.</li><li><b>Lupa password sendiri</b>: di halaman masuk ketuk <b>Lupa password?</b>, masukkan username/email, kode 6 angka dikirim ke email (berlaku 15 menit), lalu buat password baru. Reset oleh Super Admin tetap bisa.</li></ol>`)}
       ${sec("Baru di v2.1", `<ol class="steps"><li>Perbaikan keamanan & stabilitas login.</li></ol>`)}
