@@ -909,6 +909,7 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
   const restKind = ds => LIBUR[ds] ? `tanggal merah (${holOf(ds).n})` : "Minggu";
   // kolom Pengganti = "tanggal|catatan"
   const pgSplit = v => { v = String(v || ""); const i = v.indexOf("|"); return i < 0 ? [v, ""] : [v.slice(0, i), v.slice(i + 1)]; };
+  const pgOf = x => pgSplit(x.pg)[0] || (/^Tukar off dari (\d{4}-\d\d-\d\d)/.exec(x.n || "") || [])[1] || "";   // tukar off lewat pengajuan: pasangannya hanya tertulis di catatan
   const pgJoin = (d, n) => { n = String(n || "").trim().replace(/\|/g, "/").slice(0, 200); return n ? (d || "") + "|" + n : (d || ""); };
   // hari kerja kalender: hari di rentang dikurangi Minggu & tanggal merah (libur nasional + cuti bersama)
   function calDays(from, to) { let n = 0, all = 0; const red = []; for (let d = parse(from); iso(d) <= to; d = addDays(d, 1)) { const ds = iso(d); all++; if (d.getDay() === 0) continue; if (LIBUR[ds]) { red.push(ds); continue; } n++; } return { n, all, red }; }
@@ -1020,7 +1021,7 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
   window.addEventListener("appinstalled", () => { installEvt = null; toast("Aplikasi Shift P3 terpasang di HP."); });
   const isStandalone = () => window.matchMedia && window.matchMedia("(display-mode: standalone)").matches || navigator.standalone;
   async function doInstall() { if (!installEvt) return installHelp(); installEvt.prompt(); try { await installEvt.userChoice; } catch (e) { } installEvt = null; }
-  const APP_VERSION = "2.6";
+  const APP_VERSION = "2.7";
   // versi baru (aplikasi terinstal): diperbarui otomatis tanpa tombol — menunggu sampai tidak ada formulir / jendela yang terbuka
   function appBusy() { const a = document.activeElement; return (OB.busy) || !!document.querySelector(".sheet, .dnd-ghost") || (st.tab === "req" && !!st.pf && !!(st.pf.foto || st.pf.barang)) || !!(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && !a.closest(".login")); }
   function autoUpdate(apply) {
@@ -1178,7 +1179,7 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
     setSync("busy"); const LD = Loader.begin();
     try {
       const r = await api(st.guest ? "guestSchedule" : "schedule", { from, to });
-      setTimeout(syncDevice, 50); st.sched = {}; st.schedVer = (st.schedVer || 0) + 1; r.rows.forEach(x => { (st.sched[x.d] || (st.sched[x.d] = {}))[x.u] = { s: x.s, st: x.st, o: x.o || "", pg: pgSplit(x.pg)[0] || (/^Tukar off dari (\d{4}-\d\d-\d\d)/.exec(x.n || "") || [])[1] || "", pgn: pgSplit(x.pg)[1], rq: x.rq, n: x.n, a: x.a }; });   // tukar off lewat pengajuan: pasangannya hanya tertulis di catatan
+      setTimeout(syncDevice, 50); st.sched = {}; st.schedVer = (st.schedVer || 0) + 1; r.rows.forEach(x => { (st.sched[x.d] || (st.sched[x.d] = {}))[x.u] = { s: x.s, st: x.st, o: x.o || "", pg: pgOf(x), pgn: pgSplit(x.pg)[1], rq: x.rq, n: x.n, a: x.a }; });
       if (r.cbMasuk != null) applyCB(r.cbMasuk);
       st.agenda = {}; (r.agenda || []).forEach(x => st.agenda[x.d] = x);
       st.weeks = {}; (r.weeks || []).forEach(w => st.weeks[w.Mulai] = w);
@@ -2474,6 +2475,27 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
       m[k] = c.st === "X" || !prev || prev.st === "X" ? clean : Object.assign({}, prev, clean); }));
     return keys.map(k => m[k]);
   }
+  // sel di antrean yang sudah diubah orang lain di server sesudah kita mengubahnya (rows = log perubahan; "*" = impor / banyak orang sekaligus)
+  function obConflicts(batch, rows, me) {
+    const out = {};
+    batch.forEach(b => b.cells.forEach(c => { const x = rows.find(r => r.Oleh !== me && !r.Batal && (r.Username === "*" || (r.Tanggal === c.d && r.Username === c.u)) && Date.parse(r.Waktu.replace(" ", "T") + "+07:00") > b.at); if (x) out[c.d + "|" + c.u] = x; }));
+    return out;
+  }
+  // true = boleh dikirim; false = ditunda atau antrean sudah berubah
+  async function obCheck(batch) {
+    const old = Math.min(...batch.map(b => b.at || 0)); if (Date.now() - old < 2 * 60e3) return true;
+    const rows = (await withTO(api("changes", { wFrom: iso(new Date(old)), limit: 500 }), 60000, "timeout")).rows;   // shortcut: hanya 500 perubahan terbaru yang diperiksa, naikkan bila antrean lama sering bersamaan dengan impor besar
+    const hit = obConflicts(batch, rows, st.user.surname), keys = Object.keys(hit); if (!keys.length) return true;
+    const nm = u => (st.byU[u] || {}).surname || u;
+    const v = await ask(`<h3>Jadwal sudah diubah orang lain</h3><p class="sub">${keys.length} perubahan Anda belum sempat terkirim, dan jadwalnya sudah diubah orang lain sesudah itu.</p>
+      <div class="st-list">${keys.slice(0, 8).map(k => { const [d, u] = k.split("|"), x = hit[k]; return `<div class="logr"><b>${esc(nm(u))} · ${fmtShort(d)}</b> ${x.Username === "*" ? "impor jadwal" : `sekarang ${esc(x.Ke)}`}<small>${esc(x.Oleh)} · ${esc(x.Waktu.slice(0, 16))}</small></div>`; }).join("")}${keys.length > 8 ? `<small class="muted">+${keys.length - 8} lainnya</small>` : ""}</div>
+      <div class="sheet-acts"><button class="btn ghost" data-ok="mine">Timpa dengan punya saya</button><button class="btn pri" data-ok="server">Pakai yang terbaru</button></div>`, (s, b) => b.dataset.ok);
+    if (v === "mine") batch.forEach(b => b.at = Date.now());
+    else if (v === "server") { batch.forEach(b => b.cells = b.cells.filter(c => !hit[c.d + "|" + c.u])); OB.q = OB.q.filter(b => b.cells.length); }
+    else return false;   // ditutup tanpa memilih: tetap di antrean, ditanya lagi pada kiriman berikutnya
+    obSave(); if (v === "server") { await loadRange(st.range[0], st.range[1], true); render(); }
+    OB.next = true; return false;
+  }
   async function obFlush() {
     if (OB.busy || !OB.q.length) return paintSync();
     if (!st.token || st.guest || meU() !== OB.user) return paintSync();
@@ -2481,15 +2503,18 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
     OB.busy = true; paintSync();
     const first = OB.q[0], batch = [first];
     for (let i = 1; i < OB.q.length && batch.length < 30; i++) { if ((OB.q[i].alasan || "") === (first.alasan || "")) batch.push(OB.q[i]); else break; }
+    const retry = e => isNetErr(e) || e.code === "LOCKED" || /Sesi berakhir|tidak aktif/.test(e.message || "");
+    const later = () => { OB.fails++; OB.off = true; paintSync(); obKick(Math.min(60000, 3000 * Math.pow(2, OB.fails - 1))); };
+    if (document.querySelector(".sheet") && Date.now() - first.at > 2 * 60e3) { OB.busy = false; return obKick(1000); }   // jangan menutup formulir yang sedang dibuka
+    try { if (!(await obCheck(batch))) { OB.busy = false; paintSync(); if (OB.next) { OB.next = false; obKick(0); } return; } }
+    catch (e) { if (retry(e)) { OB.busy = false; return later(); } }   // ditolak server: setCells di bawah menerima penolakan yang sama
     const cells = obMerge(batch);
     try {
       await withTO(api("setCells", { cells, alasan: first.alasan || "" }), 60000, "timeout");
       OB.q = OB.q.filter(x => !batch.includes(x)); OB.fails = 0; OB.off = false; obSave(); OB.busy = false;
     } catch (e) {
       OB.busy = false;
-      if (isNetErr(e) || e.code === "LOCKED" || /Sesi berakhir|tidak aktif/.test(e.message || "")) {   // simpan antrean, coba lagi nanti
-        OB.fails++; OB.off = true; paintSync(); return obKick(Math.min(60000, 3000 * Math.pow(2, OB.fails - 1)));
-      }
+      if (retry(e)) return later();   // simpan antrean, coba lagi nanti
       OB.q = OB.q.filter(x => !batch.includes(x)); obSave(); OB.off = false;
       if (e.code === "ALASAN_WAJIB") {
         paintSync(); const why = await askReason("Alasan perubahan mendadak", "Sebagian perubahan untuk shift yang mulai kurang dari 24 jam lagi. Isi alasannya.");
@@ -3037,6 +3062,7 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
     sheet(`<h3>Panduan aplikasi Shift P3</h3><p class="sub">Versi ${APP_VERSION}. Panduan lengkap (PDF) bisa diminta ke Super Admin.</p>
       ${sec("1. Masuk & ganti password", `<ol class="steps"><li>Username = nama panggilan (contoh <b>katoni</b>).</li><li>Password awal diberikan Super Admin. Saat login pertama wajib membuat password baru (min. 6 karakter).</li><li>Masuk bisa dengan <b>username atau email</b>. Setiap akun wajib mendaftarkan email sekali (muncul otomatis setelah masuk).</li><li>Lupa password: ketuk <b>Lupa password?</b> di halaman masuk → kode 6 angka dikirim ke email → buat password baru. Bisa juga minta Super Admin menekan <b>Reset password</b>.</li><li>Belum punya akun: <b>Masuk sebagai tamu</b> › <b>Minta akun</b>.</li></ol>`, true)}
       ${sec("Dashboard (v0.4)", `<ol class="steps"><li>Kartu biru: ketuk <b>Shift 1/2/3</b> untuk melihat semua orang di shift itu, lengkap dengan jabatan, tim, dan jam. Ketuk <b>Off · Cuti</b> untuk daftar yang libur.</li><li><b>Geser kartu ke kiri/kanan</b> (atau tombol ‹ ›, atau ketuk tanggal di "7 hari ke depan") untuk melihat siapa yang masuk besok sampai 6 hari ke depan.</li><li>Tombol <b>Semua / P3A / P3B</b> memisahkan area. Titik kuning = P3A, oranye = P3B, biru = leader.</li><li>Kotak ringkasan periode (hari kerja, lembur hari biasa, overtime Sabtu, lembur Minggu, shift malam, off, cuti) bisa diketuk untuk melihat tanggal-tanggalnya; ketuk tanggal untuk membuka jadwal hari itu.</li></ol>`)}
+      ${sec("Baru di v2.7", `<ol class="steps"><li><b>Perubahan yang tertunda</b> (Admin): bila perubahan jadwal baru terkirim setelah internet kembali dan jadwalnya sudah diubah orang lain, aplikasi bertanya dulu: <b>Pakai yang terbaru</b> atau <b>Timpa dengan punya saya</b>.</li></ol>`)}
       ${sec("Baru di v2.6", `<ol class="steps"><li><b>Sinyal hilang</b> saat membuka aplikasi tidak lagi membuat Anda keluar dari akun. Ketuk <b>Coba lagi</b>.</li><li><b>Salin minggu lalu</b> dan <b>Copy shift</b> tidak menimpa cuti dan off permintaan. Off minggu lalu dibiarkan kosong, jadi perlu diisi.</li><li><b>Tukar off</b>: pengingat, kalender, WhatsApp, dan Excel memakai jam hari off-nya.</li><li><b>Atur per hari</b>: cuti dan off tetap di shift aslinya, sehingga angka payroll benar.</li></ol>`)}
       ${sec("Baru di v2.5", `<ol class="steps"><li><b>Beli part</b>: petugas mencentang satu atau beberapa item di Riwayat, lalu <b>Setujui</b> dalam 1 No. PP atau <b>Tolak</b> semuanya.</li><li><b>Tukar off</b>: hari masuk hasil tukar off memakai aturan lembur hari off-nya. Contoh: Sabtu off ditukar Minggu masuk, maka Minggu dihitung seperti Sabtu. Berlaku juga untuk tanggal merah.</li><li><b>Jadwal › Bulanan</b>: pilih <b>Per minggu</b> atau <b>Sebulan penuh</b> (semua tanggal dalam 1 tabel).</li></ol>`)}
       ${sec("Baru di v2.4", `<ol class="steps"><li><b>Riwayat Beli part</b> sekarang menampilkan request dari semua orang, dan semua akun boleh mengajukan.</li><li>Petugas yang berhak mengisi <b>No. PP</b> di riwayat, lalu mengetuk <b>Sudah PP</b>. Nomornya terlihat oleh semua orang.</li></ol>`)}
