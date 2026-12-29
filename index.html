@@ -169,12 +169,13 @@ table.board{border-collapse:separate;border-spacing:0;font-size:12px;min-width:1
 .xlm .board th,.xlm .board td{position:static;border:0;background:none} .xlm .board tbody tr:not(:last-child) td.c{border-bottom:1px solid #f0f2f9}
 .xlm .board th.dh:not(:first-child),.xlm .board td.tt:not(:first-child),.xlm .board td.c[data-k="1"]:not(:first-child),.xlm .board thead tr:nth-child(2) th:nth-child(3n+1):not(:first-child){border-left:1px solid #dfe4f0}
 .xlm .board th.dh{background:none!important;box-shadow:none;height:1px;padding:0 3px;font-size:12px} .xlm .dh>div{display:flex;flex-direction:column;justify-content:center;height:100%;min-height:30px;padding:4px 6px;border-radius:12px;background:#eef2fb;color:var(--ink)}
-.xlm .dh.sat>div{background:#22b066;color:#fff} .xlm .dh.hol>div{background:#fde4e4} .xlm .dh.sun>div{background:#ef5350;color:#fff} .xlm .dh.sun .holn{color:#fff} .xlm .dh.td>div{box-shadow:0 0 0 2px var(--accent)}
+.xlm .dh.sat>div{background:#22b066;color:#fff} .xlm .dh.hol>div{background:#fde4e4} .xlm .dh.sun>div{background:#ef5350;color:#fff} .xlm .dh.sun .holn{color:#fff} .xlm .dh.today>div{box-shadow:0 0 0 2px var(--accent)}
 .xlm .agn{margin:4px 0 0;border:0;white-space:normal;text-align:center} .xlm .board thead tr:nth-child(2) th{height:20px;font-size:10px;color:var(--ink-3);vertical-align:middle}
 .xlm .board td.tt{padding:2px 3px} .xlm .tt span{display:block;border-radius:8px;padding:2px 0;font-size:10px}
 .xlm .t-p3a{background:#fff2a8} .xlm .t-sl{background:#c5e9fc} .xlm .t-bd{background:#e2d5f5;color:#4c2482} .xlm .t-t3a{background:#dcf1c4} .xlm .t-prv{background:#d6e5f7} .xlm .t-p3b{background:#ffe0a3} .xlm .t-t3b{background:#c2ead2;color:#0d5a30}
 .xlm .board td.c{min-width:0;height:19px;padding:1px} .xlm .nm{position:relative;height:17px;min-height:0;margin:0;padding:0 4px;gap:1px;border:0;border-radius:7px;font-size:10.5px;background:#f4f6fc} .xlm .nm.L,.xlm .nm.P{background:var(--st-L)} .xlm .nm.O{background:var(--st-O)} .xlm .nm.C{background:var(--st-C)} .xlm .nm.S{background:var(--st-S)} .xlm .nm.k4{background:var(--st-4)}
 .xlm .nm .nmt{text-overflow:clip;letter-spacing:-.02em} .xlm .nm i{font-size:8.5px} .xlm .rqb.sw,.xlm .nm em,.xlm .nm .why{display:none} .xlm .nm.holsw{box-shadow:none} .xlm .nm.holsw::after{display:none} .xlm .nm.me{box-shadow:inset 0 0 0 1.5px var(--blue)}
+.xlm~.legend span:has(>.sw){display:none} .xlm~.legend .rqb{width:8px;height:8px;border-radius:50%;font-size:0} .cap .xlm{width:1248px;border:0} .cap .xlm .nm{box-shadow:none} .cap .xlm .nm,.cap .xlm .nmt{overflow:visible} .xlm .holn{white-space:normal!important;overflow:visible!important}
 .xlm .nm .rqb{position:absolute;top:-1px;right:-1px;width:6px;height:6px;margin:0;border-radius:50%;font-size:0;box-shadow:0 0 0 1px #fff}
 .board td.c.out{background:repeating-linear-gradient(45deg,#fafbfd,#fafbfd 6px,#f3f4f8 6px,#f3f4f8 12px)}
 .nm{display:flex;align-items:center;justify-content:space-between;gap:4px;width:100%;border:1px solid #e2e5ee;background:#fff;border-radius:7px;padding:3px 6px;margin:0 0 3px;font-size:12px;font-weight:600;text-align:left;white-space:nowrap;min-height:26px}
@@ -1035,7 +1036,7 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
   window.addEventListener("appinstalled", () => { installEvt = null; toast("Aplikasi Shift P3 terpasang di HP."); });
   const isStandalone = () => window.matchMedia && window.matchMedia("(display-mode: standalone)").matches || navigator.standalone;
   async function doInstall() { if (!installEvt) return installHelp(); installEvt.prompt(); try { await installEvt.userChoice; } catch (e) { } installEvt = null; }
-  const APP_VERSION = "2.7";
+  const APP_VERSION = "2.8";
   // versi baru (aplikasi terinstal): diperbarui otomatis tanpa tombol — menunggu sampai tidak ada formulir / jendela yang terbuka
   function appBusy() { const a = document.activeElement; return (OB.busy) || !!document.querySelector(".sheet, .dnd-ghost") || (st.tab === "req" && !!st.pf && !!(st.pf.foto || st.pf.barang)) || !!(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && !a.closest(".login")); }
   function autoUpdate(apply) {
@@ -1885,7 +1886,6 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
   // JADWAL — papan bulanan (payroll), mingguan (Excel draft), harian, jadwal saya
   // =====================================================================
   function monthWeeks(y, mo) { const first = new Date(y, mo, 1), last = new Date(y, mo + 1, 0); const out = []; for (let d = wkStart(first); d <= last; d = addDays(d, 7)) out.push(iso(d)); return out; }
-  const monthDays = (y, mo) => Array.from({ length: new Date(y, mo + 1, 0).getDate() }, (_, i) => iso(new Date(y, mo, i + 1)));
   const weekDays = ws => Array.from({ length: 7 }, (_, i) => iso(addDays(parse(ws), i)));
   // ---------- zoom papan (tombol, cubit 2 jari, Ctrl + scroll) ----------
   const zoomOf = k => Math.min(1.6, Math.max(0.5, Number(LS.get("ms3.z." + k)) || 1));
@@ -2075,14 +2075,18 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
     return h + `</tbody></table></div>`;
   }
   // sebulan penuh seperti Excel lama: Senin – Minggu ke samping, minggu ditumpuk ke bawah, tiap orang satu baris tetap di semua minggu
-  function monthSheetHTML(y, mo) {
-    ghostOff = false; const first = new Date(y, mo, 1), last = new Date(y, mo + 1, 0), weeks = [];
+  function monthSheet(y, mo) {
+    const first = new Date(y, mo, 1), last = new Date(y, mo + 1, 0), weeks = [];
     for (let d = addDays(first, -dow(first)); d <= last; d = addDays(d, 7)) weeks.push(Array.from({ length: 7 }, (_, i) => iso(addDays(d, i))));
-    const all = weeks.flat(), td = TODAY(), on = m => all.some(d => A(d, m.username) && !pastEnd(m, d)), any = st.members.some(on);
+    const all = weeks.flat(), on = m => all.some(d => A(d, m.username) && !pastEnd(m, d)), any = st.members.some(on);
     const teams = TEAMS.map(t => ({ t, l: teamMembers(t.id).filter(m => any ? on(m) : !pastEnd(m, all[0])) })).filter(x => x.l.length);
-    const bar = (cls, txt) => `<tr>${all.slice(0, 7).map(() => `<td colspan="3" class="tt"><span class="${cls}">${txt}</span></td>`).join("")}</tr>`;
+    return { weeks, teams };
+  }
+  function monthSheetHTML(y, mo, forExport) {
+    ghostOff = !!forExport; const { weeks, teams } = monthSheet(y, mo), td = forExport ? "" : TODAY();
+    const bar = (cls, txt) => `<tr>${weeks[0].map(() => `<td colspan="3" class="tt"><span class="${cls}">${txt}</span></td>`).join("")}</tr>`;
     return `<div class="board-wrap xlm"><div class="zz">${weeks.map(days => `<table class="board"><thead><tr>${days.map(d => { const w = parse(d).getDay(), hl = holOf(d), ag = st.agenda && st.agenda[d];
-      return `<th colspan="3" class="dh ${w === 6 ? "sat" : w === 0 ? "sun" : ""} ${hl ? "hol" : ""} ${d === td ? "td" : ""}"><div><button data-day="${d}">${fmtLong(d).replace(/ \d{4}$/, "")}${w === 6 && d >= SAT_BASE && st.members.some(isGrup) ? ` <small class="gturn">· Grup ${satTurn(d)}</small>` : ""}${hl ? `<small class="holn">${esc(hl.n)}</small>` : ""}</button>${ag ? `<div class="agn" data-agd="${d}" role="button" tabindex="0" title="${esc(ag.t)}">📌 ${esc(ag.t)}</div>` : ""}</div></th>`; }).join("")}</tr>
+      return `<th colspan="3" class="dh ${w === 6 ? "sat" : w === 0 ? "sun" : ""} ${hl ? "hol" : ""} ${d === td ? "today" : ""}"><div><button data-day="${d}">${fmtLong(d).replace(/ \d{4}$/, "")}${w === 6 && d >= SAT_BASE && st.members.some(isGrup) ? ` <small class="gturn">· Grup ${satTurn(d)}</small>` : ""}${hl ? `<small class="holn">${esc(hl.n)}</small>` : ""}</button>${ag ? `<div class="agn" data-agd="${d}" role="button" tabindex="0" title="${esc(ag.t)}">📌 ${esc(ag.t)}</div>` : ""}</div></th>`; }).join("")}</tr>
       <tr>${days.map(() => `<th>Shift 1</th><th>Shift 2</th><th>Shift 3</th>`).join("")}</tr></thead><tbody>${teams.map(({ t, l }) => (t.band ? bar("t-p3a", t.band) : "") + (t.title ? bar(t.cls, t.title) : "")
       + l.map(m => `<tr>${days.map(d => [1, 2, 3].map(k => { const c = chipsFor(d, [m], k); return `<td class="c ${c.out ? "out" : ""}" data-d="${d}" data-k="${k}">${c.html}</td>`; }).join("")).join("")}</tr>`).join("")).join("")}</tbody></table>`).join("")}</div></div>`;
   }
@@ -3088,6 +3092,7 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
     sheet(`<h3>Panduan aplikasi Shift P3</h3><p class="sub">Versi ${APP_VERSION}. Panduan lengkap (PDF) bisa diminta ke Super Admin.</p>
       ${sec("1. Masuk & ganti password", `<ol class="steps"><li>Username = nama panggilan (contoh <b>katoni</b>).</li><li>Password awal diberikan Super Admin. Saat login pertama wajib membuat password baru (min. 6 karakter).</li><li>Masuk bisa dengan <b>username atau email</b>. Setiap akun wajib mendaftarkan email sekali (muncul otomatis setelah masuk).</li><li>Lupa password: ketuk <b>Lupa password?</b> di halaman masuk → kode 6 angka dikirim ke email → buat password baru. Bisa juga minta Super Admin menekan <b>Reset password</b>.</li><li>Belum punya akun: <b>Masuk sebagai tamu</b> › <b>Minta akun</b>.</li></ol>`, true)}
       ${sec("Dashboard (v0.4)", `<ol class="steps"><li>Kartu biru: ketuk <b>Shift 1/2/3</b> untuk melihat semua orang di shift itu, lengkap dengan jabatan, tim, dan jam. Ketuk <b>Off · Cuti</b> untuk daftar yang libur.</li><li><b>Geser kartu ke kiri/kanan</b> (atau tombol ‹ ›, atau ketuk tanggal di "7 hari ke depan") untuk melihat siapa yang masuk besok sampai 6 hari ke depan.</li><li>Tombol <b>Semua / P3A / P3B</b> memisahkan area. Titik kuning = P3A, oranye = P3B, biru = leader.</li><li>Kotak ringkasan periode (hari kerja, lembur hari biasa, overtime Sabtu, lembur Minggu, shift malam, off, cuti) bisa diketuk untuk melihat tanggal-tanggalnya; ketuk tanggal untuk membuka jadwal hari itu.</li></ol>`)}
+      ${sec("Baru di v2.8", `<ol class="steps"><li><b>Jadwal › Bulanan › Sebulan penuh</b> kini tersusun seperti Excel lama: Senin – Minggu ke samping, semua minggu ditumpuk ke bawah, dan tiap orang selalu di baris yang sama. Jam lembur dan tanda ⇄ ada di <b>Per minggu</b> atau saat nama diketuk.</li><li><b>Ekspor</b> Excel, gambar, dan PDF sebulan penuh memakai susunan yang sama.</li></ol>`)}
       ${sec("Baru di v2.7", `<ol class="steps"><li><b>Perubahan yang tertunda</b> (Admin): bila perubahan jadwal baru terkirim setelah internet kembali dan jadwalnya sudah diubah orang lain, aplikasi bertanya dulu: <b>Pakai yang terbaru</b> atau <b>Timpa dengan punya saya</b>.</li></ol>`)}
       ${sec("Baru di v2.6", `<ol class="steps"><li><b>Sinyal hilang</b> saat membuka aplikasi tidak lagi membuat Anda keluar dari akun. Ketuk <b>Coba lagi</b>.</li><li><b>Salin minggu lalu</b> dan <b>Copy shift</b> tidak menimpa cuti dan off permintaan. Off minggu lalu dibiarkan kosong, jadi perlu diisi.</li><li><b>Tukar off</b>: pengingat, kalender, WhatsApp, dan Excel memakai jam hari off-nya.</li><li><b>Atur per hari</b>: cuti dan off tetap di shift aslinya, sehingga angka payroll benar.</li></ol>`)}
       ${sec("Baru di v2.5", `<ol class="steps"><li><b>Beli part</b>: petugas mencentang satu atau beberapa item di Riwayat, lalu <b>Setujui</b> dalam 1 No. PP atau <b>Tolak</b> semuanya.</li><li><b>Tukar off</b>: hari masuk hasil tukar off memakai aturan lembur hari off-nya. Contoh: Sabtu off ditukar Minggu masuk, maka Minggu dihitung seperti Sabtu. Berlaku juga untuk tanggal merah.</li><li><b>Jadwal › Bulanan</b>: pilih <b>Per minggu</b> atau <b>Sebulan penuh</b> (semua tanggal dalam 1 tabel).</li></ol>`)}
@@ -3298,7 +3303,7 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
   function viewInfo() {
     const [y, mo] = st.jmonth, jm = st.jmode;
     if (jm === "month" && st.mview === "draft") return { kind: "monthDraft", weeks: monthWeeks(y, mo), title: `Jadwal Shift ${BULAN[mo]} ${y} (template mingguan) — Plant 3`, base: `Jadwal_Mingguan_${BULAN[mo]}_${y}`, xl: "Excel (format draft mingguan, 1 sheet per minggu)" };
-    if (jm === "month" && st.mview === "full") return { kind: "monthFull", days: monthDays(y, mo), title: `Jadwal Shift ${BULAN[mo]} ${y} — Plant 3`, base: `Jadwal_Bulanan_${BULAN[mo]}_${y}`, xl: "Excel (format draft, sebulan penuh dalam 1 sheet)" };
+    if (jm === "month" && st.mview === "full") return { kind: "monthFull", title: `Jadwal Shift ${BULAN[mo]} ${y} — Plant 3`, base: `Jadwal_Bulanan_${BULAN[mo]}_${y}`, xl: "Excel (1 sheet, minggu ditumpuk seperti di layar)" };
     if (jm === "month") return { kind: "month", title: `Jadwal Shift ${BULAN[mo]} ${y} — Plant 3`, base: `Shift_Payroll_${BULAN[mo]}_${y}`, xl: "Excel payroll (format Shift Payroll)" };
     if (jm === "week") { const ws = st.jweek, we = iso(addDays(parse(ws), 6)); return { kind: "week", days: weekDays(ws), title: `Jadwal Mingguan ${fmtLong(ws)} – ${fmtLong(we)}${isFinal(ws) ? " (FINAL)" : " (DRAFT)"}`, base: `Jadwal_Mingguan_${ws}`, xl: "Excel (format draft jadwal mingguan)" }; }
     if (jm === "day") return { kind: "day", days: [st.jday], title: `Jadwal Harian ${fmtLong(st.jday)}`, base: `Jadwal_Harian_${st.jday}`, xl: "Excel (format draft jadwal)" };
@@ -3325,19 +3330,22 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
   async function captureView(v) {
     await LIB.h2c();
     const [y, mo] = st.jmonth;
-    const content = v.kind === "month" ? monthHTML(y, mo, true) + payLegendHTML(payUsed(y, mo)) : v.kind === "monthDraft" ? monthDraftHTML(y, mo, true) + legendHTML() : v.kind === "me" ? myCalHTML(y, mo, true) : boardHTML(v.days, true) + legendHTML();
+    const content = v.kind === "month" ? monthHTML(y, mo, true) + payLegendHTML(payUsed(y, mo)) : v.kind === "monthDraft" ? monthDraftHTML(y, mo, true) + legendHTML() : v.kind === "monthFull" ? monthSheetHTML(y, mo, true) + legendHTML() : v.kind === "me" ? myCalHTML(y, mo, true) : boardHTML(v.days, true) + legendHTML();
     const box = document.createElement("div"); box.className = "cap" + (v.kind === "me" ? " cap-me" : "");
     box.innerHTML = `<div class="cap-h"><img src="${IMG.logo}" alt=""><div><b>${esc(v.title)}</b><small>Maintenance &amp; Tooling P3 · PT. Indospring Tbk · dicetak ${nowStamp()} oleh ${esc(st.user.surname)}</small></div></div>${content}`;
     document.body.appendChild(box);
-    try { await new Promise(r => setTimeout(r, 60)); return await html2canvas(box, { scale: v.kind === "monthFull" ? 1 : 2, backgroundColor: "#ffffff", logging: false }); }
+    try { await new Promise(r => setTimeout(r, 60)); 
+      const top = box.getBoundingClientRect().top, cuts = [...box.querySelectorAll("table")].map(t => Math.ceil((t.getBoundingClientRect().bottom - top) * 2) + 4);
+      return Object.assign(await html2canvas(box, { scale: 2, backgroundColor: "#ffffff", logging: false }), { cuts }); }
     finally { box.remove(); }
   }
   async function exportPdf(canvas, v) {
     await LIB.pdf();
     const land = canvas.width > canvas.height * 0.9, doc = new window.jspdf.jsPDF({ orientation: land ? "landscape" : "portrait", unit: "pt", format: v.kind.startsWith("month") ? "a3" : "a4" });
     const pw = doc.internal.pageSize.getWidth() - 40, ph = doc.internal.pageSize.getHeight() - 40, scale = pw / canvas.width, sliceH = Math.floor(ph / scale);
-    for (let y0 = 0, page = 0; y0 < canvas.height; y0 += sliceH, page++) {
-      const h = Math.min(sliceH, canvas.height - y0), c = document.createElement("canvas"); c.width = canvas.width; c.height = h;
+    for (let y0 = 0, page = 0, h; y0 < canvas.height; y0 += h, page++) {
+      h = canvas.height - y0; if (h > sliceH) h = Math.max(...canvas.cuts.filter(k => k > y0 && k <= y0 + sliceH).map(k => k - y0), 0) || sliceH;   // ganti halaman di antara minggu, bukan di tengah tabel
+      const c = document.createElement("canvas"); c.width = canvas.width; c.height = h;
       c.getContext("2d").drawImage(canvas, 0, y0, canvas.width, h, 0, 0, canvas.width, h);
       if (page) doc.addPage();
       doc.addImage(c.toDataURL("image/jpeg", 0.92), "JPEG", 20, 20, pw, h * scale);
@@ -3355,6 +3363,7 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
     else if (v.kind === "weekPay") { const ms = [...new Set(v.days.map(d => d.slice(0, 7)))]; ms.forEach(k => buildPayroll(wb, +k.slice(0, 4), +k.slice(5) - 1, v.days)); }
     else if (v.kind === "me") buildMine(wb, y, mo);
     else if (v.kind === "monthDraft") v.weeks.forEach(w => buildDraft(wb, weekDays(w)));
+    else if (v.kind === "monthFull") buildMonthSheet(wb, y, mo);
     else buildDraft(wb, v.days);
     const buf = await wb.xlsx.writeBuffer();
     saveBlob(new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), fname(v.base + ".xlsx"));
@@ -3411,26 +3420,41 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
   }
   // format draft jadwal (Template_Shift_Maintenance): blok minggu, tiap hari 3 kolom shift, urutan Minggu → Sabtu
   const ST_XL = { L: "C6E0B4", P: "C6E0B4", O: "F8CBAD", S: "00F66F", C: "FFC000" };
+  function xlDay(ws, r, c, d) {
+    ws.mergeCells(r, c, r, c + 2); const x = ws.getCell(r, c), w = parse(d).getDay(), red = w === 0 || LIBUR[d], ag = st.agenda && st.agenda[d];
+    x.value = fmtLong(d) + (LIBUR[d] ? " — " + LIBUR[d].split("|")[1] : "") + (ag ? "  📌 " + ag.t : ""); x.font = { bold: true, color: { argb: red || w === 6 ? "FFFFFFFF" : "FF000000" } }; x.alignment = { horizontal: "center", wrapText: !!ag };
+    if (red || w === 6) x.fill = fillX(red ? "FF0000" : "00B050"); if (ag) x.note = "Agenda: " + ag.t;
+    ["Shift 1", "Shift 2", "Shift 3"].forEach((l, k) => { const y2 = ws.getCell(r + 1, c + k); y2.value = l; y2.alignment = { horizontal: "center" }; y2.font = { bold: true, size: 10 }; });
+  }
+  // short: jam lembur ditulis di catatan sel, bukan di belakang nama
+  function xlName(x, d, m, short) {
+    const rd = ruleDay(d, m.username), a = ruleCell(d, rd, A(d, m.username), m), sat = dow(parse(rd)) === 5, oo = (a.st === "L" || a.st === "P") && a.s === 1 && !sat ? otOf(a) : null;
+    const ot = (oo ? " lembur " + [oo.e ? oo.e + "-07.30" : "", oo.x ? "16.00-" + oo.x : ""].filter(Boolean).join(", ") : "") + (a.st === "L" && a.s === 3 && !sat ? " S2 long" : "");
+    x.value = `${m.surname} (${m.kode || ""})${a.s === 4 ? " S4" : ""}${short ? "" : ot}${a.rq ? " (R)" : ""}`; if (short && ot) x.note = ot.trim();
+    const f = a.s === 4 && a.st !== "O" && a.st !== "C" ? "B4A7D6" : ST_XL[a.st]; if (f) x.fill = fillX(f);
+  }
+  function xlTitle(ws, r, c, text, hex, ink) { ws.mergeCells(r, c, r, c + 2); const x = ws.getCell(r, c); x.value = text; x.alignment = { horizontal: "center" }; x.font = { bold: true, size: 9, color: { argb: "FF" + (ink || "000000") } }; if (hex) x.fill = fillX(hex); }
+  function xlLegend(ws, r) {
+    ws.getCell(r, 2).value = "Keterangan :"; ws.getCell(r, 2).font = { bold: true }; r++;
+    [["Masuk", null], ["Long shift / lembur (teks \"s/d 17.30\" = lembur 2 jam Shift 1)", ST_XL.L], ["Off", ST_XL.O], ["Overtime Sabtu 8 jam", ST_XL.S], ["Shift 4 normal Sabtu 22.30 – 03.30 (di kolom Shift 3)", "B4A7D6"], ["Cuti / ijin", ST_XL.C], ["(R) = permintaan member", null]].forEach(([l, f]) => { const x = ws.getCell(r, 2); x.border = BORDER; if (f) x.fill = fillX(f); ws.getCell(r, 3).value = l; r++; });
+  }
   function buildDraft(wb, days) {
-    const ws = wb.addWorksheet(days.length > 7 ? BULAN[parse(days[0]).getMonth()] : days.length > 1 ? `Minggu ${fmtDM(days[0])}`.slice(0, 31) : fmtDM(days[0]), { pageSetup: { orientation: "landscape", paperSize: 9, fitToPage: true, fitToWidth: 1, fitToHeight: 0 }, views: [{ state: "frozen", xSplit: 1, ySplit: 8 }] });
+    const ws = wb.addWorksheet(days.length > 1 ? `Minggu ${fmtDM(days[0])}`.slice(0, 31) : fmtDM(days[0]), { pageSetup: { orientation: "landscape", paperSize: 9, fitToPage: true, fitToWidth: 1, fitToHeight: 0 }, views: [{ state: "frozen", xSplit: 1, ySplit: 8 }] });
     const nc = 1 + days.length * 3; ws.getColumn(1).width = 7; for (let c = 2; c <= nc; c++) ws.getColumn(c).width = 15;
     ws.getCell("A1").value = "PT. INDOSPRING, Tbk."; ws.getCell("A1").font = { bold: true, size: 12 };
     ws.getCell("A2").value = "Gresik, Jawa Timur";
     ws.getCell("B4").value = "Maintenance Shift Schedule"; ws.getCell("B4").font = { bold: true, size: 14 };
-    ws.getCell("B5").value = days.length > 7 ? `${fmtLong(days[0])} – ${fmtLong(days[days.length - 1])}` : days.length > 1 ? `${fmtLong(days[0])} – ${fmtLong(days[days.length - 1])}${isFinal(iso(wkStart(parse(days[0])))) ? " · FINAL" : " · DRAFT"}` : fmtLong(days[0]);
+    ws.getCell("B5").value = days.length > 1 ? `${fmtLong(days[0])} – ${fmtLong(days[days.length - 1])}${isFinal(iso(wkStart(parse(days[0])))) ? " · FINAL" : " · DRAFT"}` : fmtLong(days[0]);
     const C0 = i => 2 + i * 3, isSun = d => parse(d).getDay() === 0;
     let r = 7;
-    days.forEach((d, i) => { ws.mergeCells(r, C0(i), r, C0(i) + 2); const x = ws.getCell(r, C0(i)), w = parse(d).getDay(); x.value = fmtLong(d); x.font = { bold: true, color: { argb: w === 0 || w === 6 ? "FFFFFFFF" : "FF000000" } }; x.alignment = { horizontal: "center" }; if (w === 6) x.fill = fillX("00B050"); if (w === 0 || LIBUR[d]) { x.fill = fillX("FF0000"); x.font = { bold: true, color: { argb: "FFFFFFFF" } }; } if (LIBUR[d]) x.value = fmtLong(d) + " — " + LIBUR[d].split("|")[1]; if (st.agenda && st.agenda[d]) { x.value = (x.value || fmtLong(d)) + "  📌 " + st.agenda[d].t; x.alignment = Object.assign({}, x.alignment || {}, { wrapText: true }); x.note = "Agenda: " + st.agenda[d].t; }
-      ["Shift 1", "Shift 2", "Shift 3"].forEach((l, k) => { const y2 = ws.getCell(r + 1, C0(i) + k); y2.value = l; y2.alignment = { horizontal: "center" }; y2.font = { bold: true, size: 10 }; }); });
+    days.forEach((d, i) => xlDay(ws, r, C0(i), d));
     ws.getCell(r, 1).value = "Tanggal"; ws.getCell(r + 1, 1).value = "Shift";
     r += 2;
     const top = 7, teams = TEAMS.filter(t => teamMembers(t.id).length), grpTeams = g => teams.filter(t => t.grp === g);
     const names = (d, list, k) => list.filter(m => { const a = A(d, m.username); return a && Math.min(a.s, 3) === k; })
       .sort((x, y2) => { const a = A(d, x.username), b = A(d, y2.username); return (a.st === "O" || a.st === "C") - (b.st === "O" || b.st === "C"); });
-    const put = (row, col, d, m) => { const rd = ruleDay(d, m.username), a = ruleCell(d, rd, A(d, m.username), m), sat = dow(parse(rd)) === 5, x = ws.getCell(row, col);
-      const oo = (a.st === "L" || a.st === "P") && a.s === 1 && !sat ? otOf(a) : null;
-      x.value = `${m.surname} (${m.kode || ""})${a.s === 4 ? " S4" : ""}${oo ? " lembur " + [oo.e ? oo.e + "-07.30" : "", oo.x ? "16.00-" + oo.x : ""].filter(Boolean).join(", ") : ""}${a.st === "L" && a.s === 3 && !sat ? " S2 long" : ""}${a.rq ? " (R)" : ""}`; const f = a.s === 4 && a.st !== "O" && a.st !== "C" ? "B4A7D6" : ST_XL[a.st]; if (f) x.fill = fillX(f); };
-    const titleRow = (row, d, i, text, hex, ink) => { ws.mergeCells(row, C0(i), row, C0(i) + 2); const x = ws.getCell(row, C0(i)); x.value = text; x.alignment = { horizontal: "center" }; x.font = { bold: true, size: 9, color: { argb: "FF" + (ink || "000000") } }; if (hex) x.fill = fillX(hex); };
+    const put = (row, col, d, m) => xlName(ws.getCell(row, col), d, m);
+    const titleRow = (row, d, i, text, hex, ink) => xlTitle(ws, row, C0(i), text, hex, ink);
     const groupStart = {};
     teams.forEach(t => {
       const g = t.grp, gl = g ? grpTeams(g) : [], first = g && gl[0] === t;
@@ -3447,9 +3471,27 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
     });
     for (let rr = top; rr < r; rr++) for (let c = 1; c <= nc; c++) { const x = ws.getCell(rr, c); x.border = BORDER; if (!x.font || !x.font.bold) x.font = Object.assign({ size: 10 }, x.font || {}); }
     for (let rr = top; rr < r; rr++) { const x = ws.getCell(rr, 1); x.font = { bold: true, size: 9, color: { argb: "FF595959" } }; x.alignment = { horizontal: "center", vertical: "middle" }; }
-    r++;
-    ws.getCell(r, 2).value = "Keterangan :"; ws.getCell(r, 2).font = { bold: true }; r++;
-    [["Masuk", null], ["Long shift / lembur (teks \"s/d 17.30\" = lembur 2 jam Shift 1)", ST_XL.L], ["Off", ST_XL.O], ["Overtime Sabtu 8 jam", ST_XL.S], ["Shift 4 normal Sabtu 22.30 – 03.30 (di kolom Shift 3)", "B4A7D6"], ["Cuti / ijin", ST_XL.C], ["(R) = permintaan member", null]].forEach(([l, f]) => { const x = ws.getCell(r, 2); x.border = BORDER; if (f) x.fill = fillX(f); ws.getCell(r, 3).value = l; r++; });
+    xlLegend(ws, r + 1);
+  }
+  // sebulan penuh: minggu ditumpuk Senin – Minggu, tiap orang satu baris tetap (sama dengan tampilan di layar)
+  function buildMonthSheet(wb, y, mo) {
+    const { weeks, teams } = monthSheet(y, mo), ws = wb.addWorksheet(`${BULAN[mo]} ${y}`, { pageSetup: { orientation: "portrait", paperSize: 8, fitToPage: true, fitToWidth: 1, fitToHeight: 1 } });
+    ws.getColumn(1).width = 3; for (let c = 2; c <= 22; c++) ws.getColumn(c).width = 13.8;
+    ws.getCell("A1").value = "PT. INDOSPRING, Tbk."; ws.getCell("A1").font = { bold: true, size: 12 }; ws.getCell("A2").value = "Gresik, Jawa Timur";
+    ws.getCell("B4").value = "Maintenance Shift Schedule"; ws.getCell("B4").font = { bold: true, size: 14 }; ws.getCell("B5").value = `${BULAN[mo]} ${y}`;
+    let r = 7;
+    weeks.forEach(days => {
+      const top = r, each = f => days.forEach((d, i) => f(d, 2 + i * 3));
+      each((d, c) => { xlDay(ws, r, c, d); ws.getCell(r, c).alignment = { horizontal: "center", vertical: "middle", wrapText: true }; }); if (days.some(d => LIBUR[d] || (st.agenda && st.agenda[d]))) ws.getRow(r).height = 46; r += 2;
+      teams.forEach(({ t, l }) => {
+        if (t.band) { each((d, c) => xlTitle(ws, r, c, t.band, "FFFF00")); r++; }
+        if (t.title) { each((d, c) => xlTitle(ws, r, c, t.title, t.xl, t.xlInk)); r++; }
+        l.forEach(m => { each((d, c) => { const a = A(d, m.username); if (a && !pastEnd(m, d)) xlName(ws.getCell(r, c + Math.min(a.s, 3) - 1), d, m, true); }); r++; });
+      });
+      for (let rr = top; rr < r; rr++) for (let c = 2; c <= 22; c++) { const x = ws.getCell(rr, c); x.border = BORDER; if (!x.font || !x.font.bold) x.font = { size: 10 }; }
+      r++;
+    });
+    xlLegend(ws, r);
   }
   function buildMine(wb, y, mo) {
     const me = meU(), m = st.byU[me], ws = wb.addWorksheet(`${m.surname} ${BULAN[mo]}`.slice(0, 31));
