@@ -163,14 +163,19 @@ table.board{border-collapse:separate;border-spacing:0;font-size:12px;min-width:1
 .t-p3a{background:var(--x-p3a)} .t-sl{background:var(--x-sl)} .t-bd{background:var(--x-bd);color:#fff} .t-t3a{background:var(--x-t3a)} .t-prv{background:var(--x-prv)} .t-p3b{background:var(--x-p3b)} .t-t3b{background:var(--x-t3b);color:#fff} .t-oth{background:var(--x-oth)}
 .board td.c{min-width:96px;padding:3px}
 .nm em{font-style:normal}
-/* sebulan penuh: sel rapat seperti Excel */
-.board-wrap.xlm{max-height:none!important;border-radius:0;box-shadow:none} .xlm table.board{table-layout:fixed;width:100%;min-width:1180px;font-size:11px;letter-spacing:-.045em;color:#000;border:1px solid #333;border-width:2px 0 0 2px;margin-bottom:-1px}
-.xlm .lbl,.xlm .agn-add,.xlm .rqb.sw,.xlm .nm em,.xlm .nm .why{display:none}
-.xlm .board th,.xlm .board td{border-color:#777} .xlm .board th.dh,.xlm .board td.tt,.xlm .board td[data-k="3"],.xlm .board thead tr:nth-child(2) th:nth-child(3n+1){border-right:2px solid #333}
-.xlm .board thead th{position:static} .xlm .board thead tr:first-child th{height:24px;font-size:12px} .xlm .board thead tr:nth-child(2) th{height:17px;color:#000;text-align:left;padding:0 4px}
-.xlm .board td.tt{height:17px;padding:0;font-size:10.5px} .xlm .board td.c{min-width:0;height:17px;padding:0;background:linear-gradient(transparent 16px,#ccc 16px) 0 0/100% 17px}
-.xlm .nm{position:relative;gap:0;height:17px;min-height:0;margin:0;padding:0 1px 0 2px;border:0;border-bottom:1px solid #777;border-radius:0;font-size:10.2px;font-weight:500;justify-content:flex-start;color:#000}
-.xlm .nm .nmt{flex:0 1 auto;overflow:visible} .xlm .nm i{font-size:10.2px;font-weight:500;color:inherit} .xlm .nm i::before{content:"("} .xlm .nm i::after{content:")"} .xlm .nm.me{font-weight:800;box-shadow:none} .xlm .nm.holsw{box-shadow:none} .xlm .nm.holsw::after{display:none} .xlm .nm .rqb{position:absolute;top:0;right:0;width:8px;height:8px;margin:0;border-radius:0;font-size:0;clip-path:polygon(0 0,100% 0,100% 100%)} .xlm .board th.today{border-radius:0}
+/* sebulan penuh: susunan Excel, gaya aplikasi */
+.board-wrap.xlm{max-height:none!important;background:none;box-shadow:none;border-radius:18px} .xlm,.xlm~.legend{--st-S:#93efb9;--st-L:#d3ebc4;--st-O:#fbd9c6;--st-C:#ffd666}
+.xlm table.board{table-layout:fixed;width:100%;min-width:1248px;margin-bottom:14px;padding:6px;background:#fff;border-radius:18px;box-shadow:0 2px 10px rgba(16,30,84,.06)}
+.xlm .board th,.xlm .board td{position:static;border:0;background:none} .xlm .board tbody tr:not(:last-child) td.c{border-bottom:1px solid #f0f2f9}
+.xlm .board th.dh:not(:first-child),.xlm .board td.tt:not(:first-child),.xlm .board td.c[data-k="1"]:not(:first-child),.xlm .board thead tr:nth-child(2) th:nth-child(3n+1):not(:first-child){border-left:1px solid #dfe4f0}
+.xlm .board th.dh{background:none!important;box-shadow:none;height:1px;padding:0 3px;font-size:12px} .xlm .dh>div{display:flex;flex-direction:column;justify-content:center;height:100%;min-height:30px;padding:4px 6px;border-radius:12px;background:#eef2fb;color:var(--ink)}
+.xlm .dh.sat>div{background:#22b066;color:#fff} .xlm .dh.hol>div{background:#fde4e4} .xlm .dh.sun>div{background:#ef5350;color:#fff} .xlm .dh.sun .holn{color:#fff} .xlm .dh.td>div{box-shadow:0 0 0 2px var(--accent)}
+.xlm .agn{margin:4px 0 0;border:0;white-space:normal;text-align:center} .xlm .board thead tr:nth-child(2) th{height:20px;font-size:10px;color:var(--ink-3);vertical-align:middle}
+.xlm .board td.tt{padding:2px 3px} .xlm .tt span{display:block;border-radius:8px;padding:2px 0;font-size:10px}
+.xlm .t-p3a{background:#fff2a8} .xlm .t-sl{background:#c5e9fc} .xlm .t-bd{background:#e2d5f5;color:#4c2482} .xlm .t-t3a{background:#dcf1c4} .xlm .t-prv{background:#d6e5f7} .xlm .t-p3b{background:#ffe0a3} .xlm .t-t3b{background:#c2ead2;color:#0d5a30}
+.xlm .board td.c{min-width:0;height:19px;padding:1px} .xlm .nm{position:relative;height:17px;min-height:0;margin:0;padding:0 4px;gap:1px;border:0;border-radius:7px;font-size:10.5px;background:#f4f6fc} .xlm .nm.L,.xlm .nm.P{background:var(--st-L)} .xlm .nm.O{background:var(--st-O)} .xlm .nm.C{background:var(--st-C)} .xlm .nm.S{background:var(--st-S)} .xlm .nm.k4{background:var(--st-4)}
+.xlm .nm .nmt{text-overflow:clip;letter-spacing:-.02em} .xlm .nm i{font-size:8.5px} .xlm .rqb.sw,.xlm .nm em,.xlm .nm .why{display:none} .xlm .nm.holsw{box-shadow:none} .xlm .nm.holsw::after{display:none} .xlm .nm.me{box-shadow:inset 0 0 0 1.5px var(--blue)}
+.xlm .nm .rqb{position:absolute;top:-1px;right:-1px;width:6px;height:6px;margin:0;border-radius:50%;font-size:0;box-shadow:0 0 0 1px #fff}
 .board td.c.out{background:repeating-linear-gradient(45deg,#fafbfd,#fafbfd 6px,#f3f4f8 6px,#f3f4f8 12px)}
 .nm{display:flex;align-items:center;justify-content:space-between;gap:4px;width:100%;border:1px solid #e2e5ee;background:#fff;border-radius:7px;padding:3px 6px;margin:0 0 3px;font-size:12px;font-weight:600;text-align:left;white-space:nowrap;min-height:26px}
 .nm i{font-style:normal;font-size:10px;color:var(--ink-3);font-weight:700}
@@ -2041,9 +2046,9 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
     opts = opts || {}; ghostOff = !!forExport; const td = TODAY(), isSun = d => parse(d).getDay() === 0, canEd = !forExport && lvl() >= 2 && !st.guest;
     const agHTML = d => { const ag = st.agenda && st.agenda[d]; return ag ? `<div class="agn" ${forExport ? "" : `data-agd="${d}" role="button" tabindex="0"`} title="${esc(ag.t)}">📌 ${esc(ag.t)}</div>` : canEd ? `<button class="agn-add" data-agd="${d}" title="Tambah note / agenda">+ note</button>` : ""; };
     const cpBtn = g => opts.cp && canEd ? ` <button class="cpb" data-cpa="${g}" title="Copy shift ${g}">${ic("copy", 14)}</button>` : "";
-    const teams = TEAMS.filter(t => teamMembers(t.id).length && !(opts.bare && t.id === "LAIN" && !teamMembers(t.id).some(m => days.some(d => A(d, m.username)))));
+    const teams = TEAMS.filter(t => teamMembers(t.id).length);
     const grpTeams = g => teams.filter(t => t.grp === g);
-    let h = `${opts.bare ? "" : `<div class="board-wrap ${forExport ? "x" : ""}">`}<table class="board"><thead><tr><th class="lbl">Tanggal</th>`;
+    let h = `<div class="board-wrap ${forExport ? "x" : ""}"><table class="board"><thead><tr><th class="lbl">Tanggal</th>`;
     days.forEach(d => { const w = parse(d).getDay(); const hl = holOf(d); h += `<th colspan="3" class="dh ${w === 6 ? "sat" : w === 0 ? "sun" : ""} ${hl ? "hol" : ""} ${d === td && !forExport ? "today" : ""}"><button data-day="${d}" title="${hl ? esc(hl.n) + " · " : ""}Lihat harian">${days.length > 1 ? fmtLong(d).replace(/ \d{4}$/, "") : fmtLong(d)}${w === 6 && d >= SAT_BASE && st.members.some(isGrup) ? ` <small class="gturn">· Grup ${satTurn(d)}</small>` : ""}${hl ? `<small class="holn">${esc(hl.n)}</small>` : ""}</button>${agHTML(d)}</th>`; });
     h += `</tr><tr><th class="lbl">Shift</th>${days.map(() => `<th>Shift 1</th><th>Shift 2</th><th>Shift 3</th>`).join("")}</tr></thead><tbody>`;
     teams.forEach(t => {
@@ -2067,13 +2072,19 @@ window.APP_IMG = {"welcome": "data:image/webp;base64,UklGRqoTAQBXRUJQVlA4IJ4TAQC
       });
       h += `</tr>`;
     });
-    return h + `</tbody></table>${opts.bare ? "" : "</div>"}`;
+    return h + `</tbody></table></div>`;
   }
-  // sebulan penuh seperti Excel lama: Senin – Minggu ke samping, minggu ditumpuk rapat ke bawah
-  function monthSheetHTML(y, mo, forExport) {
-    const first = new Date(y, mo, 1), last = new Date(y, mo + 1, 0); let h = "";
-    for (let d = addDays(first, -dow(first)); d <= last; d = addDays(d, 7)) h += boardHTML(Array.from({ length: 7 }, (_, i) => iso(addDays(d, i))), forExport, { bare: true });
-    return `<div class="board-wrap xlm ${forExport ? "x" : ""}"><div class="zz">${h}</div></div>`;
+  // sebulan penuh seperti Excel lama: Senin – Minggu ke samping, minggu ditumpuk ke bawah, tiap orang satu baris tetap di semua minggu
+  function monthSheetHTML(y, mo) {
+    ghostOff = false; const first = new Date(y, mo, 1), last = new Date(y, mo + 1, 0), weeks = [];
+    for (let d = addDays(first, -dow(first)); d <= last; d = addDays(d, 7)) weeks.push(Array.from({ length: 7 }, (_, i) => iso(addDays(d, i))));
+    const all = weeks.flat(), td = TODAY(), on = m => all.some(d => A(d, m.username) && !pastEnd(m, d)), any = st.members.some(on);
+    const teams = TEAMS.map(t => ({ t, l: teamMembers(t.id).filter(m => any ? on(m) : !pastEnd(m, all[0])) })).filter(x => x.l.length);
+    const bar = (cls, txt) => `<tr>${all.slice(0, 7).map(() => `<td colspan="3" class="tt"><span class="${cls}">${txt}</span></td>`).join("")}</tr>`;
+    return `<div class="board-wrap xlm"><div class="zz">${weeks.map(days => `<table class="board"><thead><tr>${days.map(d => { const w = parse(d).getDay(), hl = holOf(d), ag = st.agenda && st.agenda[d];
+      return `<th colspan="3" class="dh ${w === 6 ? "sat" : w === 0 ? "sun" : ""} ${hl ? "hol" : ""} ${d === td ? "td" : ""}"><div><button data-day="${d}">${fmtLong(d).replace(/ \d{4}$/, "")}${w === 6 && d >= SAT_BASE && st.members.some(isGrup) ? ` <small class="gturn">· Grup ${satTurn(d)}</small>` : ""}${hl ? `<small class="holn">${esc(hl.n)}</small>` : ""}</button>${ag ? `<div class="agn" data-agd="${d}" role="button" tabindex="0" title="${esc(ag.t)}">📌 ${esc(ag.t)}</div>` : ""}</div></th>`; }).join("")}</tr>
+      <tr>${days.map(() => `<th>Shift 1</th><th>Shift 2</th><th>Shift 3</th>`).join("")}</tr></thead><tbody>${teams.map(({ t, l }) => (t.band ? bar("t-p3a", t.band) : "") + (t.title ? bar(t.cls, t.title) : "")
+      + l.map(m => `<tr>${days.map(d => [1, 2, 3].map(k => { const c = chipsFor(d, [m], k); return `<td class="c ${c.out ? "out" : ""}" data-d="${d}" data-k="${k}">${c.html}</td>`; }).join("")).join("")}</tr>`).join("")).join("")}</tbody></table>`).join("")}</div></div>`;
   }
   // papan bulanan versi template mingguan: minggu-minggu dalam bulan, ditumpuk
   function monthDraftHTML(y, mo, forExport) {
